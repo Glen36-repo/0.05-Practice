@@ -13,7 +13,7 @@ function begin(c) {
 }
 const text = (g, t, x, y, size, col, align = 'left', weight = 700) => { g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = col; g.textAlign = align; g.fillText(t, x, y); };
 
-const HOLD = '#ffd23a';
+const HOLD = '#ffa033', BAR = '#c9a62e', BEAT = '#474b57';
 // Stop and go has stopped: say what for, big enough to read from the stool.
 function waiting(g, words, x, y, w) { g.font = `800 28px ${FONT}`; const t = `WAITING: ${words}`, tw = Math.min(w, g.measureText(t).width + 36); g.beginPath(); g.roundRect(x - tw / 2, y, tw, 42, 8); g.fillStyle = HOLD; g.fill(); g.font = `800 28px ${FONT}`; g.fillStyle = '#101114'; g.textAlign = 'center'; g.fillText(t, x, y + 31, w - 20); }
 
@@ -24,7 +24,7 @@ export function lanes(c, run, marks, beat, stop) {
   const first = Math.floor(beat - (now - side) / bw) - 1, last = Math.min(run.total, beat + (w - now) / bw + 1);
   for (let b = Math.max(-run.count_in, first); b < last; b++) {
     const in_bar = ((b % run.beats) + run.beats) % run.beats;
-    g.fillStyle = in_bar === 0 ? '#5c6170' : '#282a32'; g.fillRect(X(b) - 1, top, 2, hh - top);
+    g.fillStyle = in_bar === 0 ? BAR : BEAT; g.fillRect(X(b) - 1, top, 2, hh - top);
     text(g, in_bar + 1, X(b), 31, 23, b < 0 ? '#ffd23a' : '#fff', 'center'); if (near < 1) text(g, '&', X(b + 0.5), 30, 17, '#b4b8c2', 'center', 400);
   }
   pads.forEach((p, i) => {
@@ -88,7 +88,7 @@ export function falling(c, run, marks, beat, held, state, stop) {
   const from = waits ? state.group : 0;
   const Y = (n) => waits ? floor - (n.group - from) * row - 10 : floor - (n.at - beat) * bh;
   const tall = (n) => waits ? 60 : Math.max(26, n.len * bh - 6);
-  if (!waits) for (let b = Math.max(0, Math.floor(beat)); b < Math.min(run.total, beat + floor / bh + 1); b++) { g.fillStyle = b % run.beats === 0 ? '#565b68' : '#24262d'; g.fillRect(0, floor - (b - beat) * bh, w, 1); }
+  if (!waits) for (let b = Math.max(0, Math.floor(beat)); b < Math.min(run.total, beat + floor / bh + 1); b++) { g.fillStyle = b % run.beats === 0 ? BAR : BEAT; g.fillRect(0, floor - (b - beat) * bh - 1, w, 2); }
   let label = -1;
   for (const n of run.notes) {
     const y = Y(n), t = tall(n); if (n.group < from || y - t > floor + 60 || y < -20 || !at.has(n.key)) continue;

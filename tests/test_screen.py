@@ -37,6 +37,8 @@ def drummer(app):
         wait(lambda: app.run and app.run.state == "playing")
         r = app.run
         for n in r.plan.notes:
+            if app.run is not r:
+                return
             t = r.t0 + n.at * 60 / r.bpm
             time.sleep(max(0, t - time.perf_counter()))
             app.hear("drums", NOTE[n.key], 90, t)
@@ -59,14 +61,27 @@ def test_play_a_drum_step(screen, live):
     drummer(live)
     screen.click("[aria-label='Play Snare on every beat']")
     screen.wait_for_selector("text=Next:", timeout=40000)
-    assert live.result["percent"] == 100 and "100%" in screen.inner_text("#main")
+    assert live.result["passed"] and "100%" in screen.inner_text("#main")
+    screen.wait_for_selector("text=Kick on every beat >> nth=0")
+    wait(lambda: live.run and live.run.title == "Kick on every beat", 12)  # by itself
+    screen.click("footer button.stop")
+    wait(lambda: live.run is None)
+
+
+def test_passing_is_set_in_set_up(screen, live):
+    screen.click("#nav button[data-id=setup]")
+    screen.select_option("select:near(:text('For how long'))", "30")
+    wait(lambda: live.settings.data["pass_seconds"] == 30)
+    screen.select_option("select:near(:text('On time, percent'))", "70")
+    wait(lambda: live.settings.data["pass_percent"] == 70)
+    assert live.settings.data["pass_seconds"] == 30
 
 
 def test_stop_and_chord_help(screen, live):
     screen.click("text=Start keyboard")
     screen.wait_for_selector("#stage canvas")
     wait(lambda: live.run and live.run.state == "playing")
-    screen.click("text=Stop")
+    screen.click("footer button.stop")
     wait(lambda: live.run is None)
     screen.click("#nav button[data-id=chords]")
     screen.wait_for_selector("text=Play C, E, G with fingers 1, 3, 5.")
@@ -110,7 +125,7 @@ def test_stop_and_go_on_the_screen(screen, live):
     late = [(t - grid - moved) / spb for t in screen.evaluate("window.clicks")[len(first):]]
     assert all(abs(x - round(x)) < 0.01 for x in late), late
     drummer_rest(live, r)
-    screen.wait_for_selector("text=without a stop", timeout=40000)
+    screen.wait_for_selector("text=Where it stopped", timeout=40000)
     assert live.result["stops"] == 1 and live.settings.data["stop_go_drums"]
     screen.click("#nav button[data-id=drums]")
 
@@ -118,6 +133,8 @@ def test_stop_and_go_on_the_screen(screen, live):
 def drummer_rest(app, r):
     def go():
         for n in r.plan.notes[1:]:
+            if app.run is not r:
+                return
             t = r.t0 + n.at * 60 / r.bpm
             time.sleep(max(0, t - time.perf_counter()))
             app.hear("drums", NOTE[n.key], 90, t)

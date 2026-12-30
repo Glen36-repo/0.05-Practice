@@ -13,8 +13,8 @@ from practice.midi import Clock, gear, guess
 NOTE = {"Kick": 36, "Snare": 38, "Hi-hat": 42, "Tom 1": 48, "Tom 2": 45, "Tom 3": 43, "Crash 1": 49}
 
 
-def run(app, off=None, skip=(), **options):
-    """Play a run in time, except where `off` (pad or key -> ms) says otherwise."""
+def run(app, off=None, skip=(), bars=8, **options):
+    """Play a run in time, except where `off` (pad or key -> ms) says otherwise, until it's passed or for so many bars."""
     app.last_hit.clear()
     app.prepare(**options)
     r = app.run
@@ -29,21 +29,66 @@ def run(app, off=None, skip=(), **options):
                 app.hear("keys", k, 0, time.perf_counter())
         return app.result
     for n in r.plan.notes:
+        if r.end is not None or r.rolls and n.at >= bars * r.plan.beats:
+            break
+        gone = r.judge.sweep(n.at * r.judge.ms - 160)
+        r.marks += [[x.i, None, "missed"] for x in gone]
         if n.key not in skip:
             t = t0 + n.at * 60 / r.bpm + (off or {}).get(n.key, 0) / 1000
             app.hear(r.instrument, NOTE[n.key] if r.instrument == "drums" else n.key, 90, t)
             if r.instrument == "keys":
                 app.hear("keys", n.key, 0, t)
-    app._finish(r)
+    if r.end is None:
+        app.end()
+    else:
+        app._finish(r)
     return app.result
 
 
-def test_a_tight_run_passes_after_two(app):
+def test_holding_it_for_ten_seconds_passes_and_goes_on(app):
+    short = run(app, lesson="steady-time", step=0, bars=2)  # 7 seconds
+    assert short["percent"] == 100 and not short["passed"] and not short["roll"] and "10 seconds" in short["next"]["why"]
+    app.progress.data["bpm"].clear()
     one = run(app, lesson="steady-time", step=0)
-    assert one["percent"] == 100 and not one["passed"] and one["extra"] == 0 and one["next"]["options"]["step"] == 0
-    two = run(app, lesson="steady-time", step=0)
-    assert two["passed"] and two["next"]["options"]["step"] == 1
+    assert one["passed"] and one["roll"] and one["extra"] == 0 and one["next"]["options"]["step"] == 1
     assert app.home()["drums"]["items"][1]["step"] == 1
+    assert 11 <= one["total"] <= 12  # what's scored is the last 10 seconds, at 70 bpm
+
+
+def test_a_bad_start_is_forgotten_once_it_comes_good(app):
+    app.prepare(lesson="steady-time", step=0)
+    r, t0 = app.run, time.perf_counter() - 20
+    app.go(r.id, t0)
+    for n in r.plan.notes:
+        if r.end is None:
+            app.hear("drums", 38, 90, t0 + n.at * 60 / 70 + (0.12 if n.at < 20 else 0.01))
+        if n.at == 20:
+            assert app.snapshot()["run"]["window"]["percent"] < 20
+    assert 28 < r.marks[-1][0] < 32  # 80% of the last 12
+    app._finish(r)
+    assert app.result["passed"] and app.result["percent"] >= 80
+
+
+def test_the_percent_and_time_can_be_changed(app):
+    app.set_passing(95, 20)
+    r = run(app, lesson="steady-time", step=0, bars=5)
+    assert not r["passed"]
+    r = run(app, lesson="steady-time", step=0, bpm=70, bars=12)
+    assert r["passed"] and 23 <= r["total"] <= 24
+    with pytest.raises(Refused):
+        app.set_passing(20, 10)
+
+
+def test_slower_does_not_pass_but_leads_back_up(app):
+    r = run(app, lesson="steady-time", step=0, bpm=50)
+    assert not r["passed"] and r["roll"] and r["next"]["options"]["bpm"] == 60
+
+
+def test_stop_too_soon_says_nothing(app):
+    app.prepare(lesson="steady-time", step=0)
+    app.go(app.run.id, time.perf_counter() - 1)
+    app.end()
+    assert app.run is None and app.result is None
 
 
 def test_late_snare_is_found_and_does_not_pass_behind_the_hi_hat(app):
@@ -54,7 +99,7 @@ def test_late_snare_is_found_and_does_not_pass_behind_the_hi_hat(app):
 
 
 def test_early_missed_and_extra(app):
-    r = run(app, {"Hi-hat": -60}, skip=("Kick",), lesson="first-rock-beat", step=4)
+    r = run(app, {"Hi-hat": -90}, skip=("Kick",), lesson="first-rock-beat", step=4)
     rows = {x["name"]: x for x in r["rows"]}
     assert rows["Kick"]["missed"] == rows["Kick"]["notes"] and rows["Hi-hat"]["early"] == rows["Hi-hat"]["notes"]
     assert any("Kick is missing" in t["text"] for t in r["trouble"])
@@ -129,7 +174,7 @@ def test_part_of_a_step_does_not_pass_it(app):
 
 def test_history_and_progress_are_there_next_time(app, tmp_path):
     run(app, lesson="steady-time", step=0)
-    run(app, lesson="steady-time", step=0)
+    run(app, lesson="steady-time", step=0, bars=3)
     again = Practice(tmp_path, pretend=True)
     assert again.progress_view()["drums"]["lessons"][0]["passed"] == 1 and again.home()["streak"] == 1
     assert len(again.recent()) == 2

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from statistics import mean, median, pstdev
 from typing import Any
 
 from .music import chord, note_number
 
-ON_MS = 40.0  # within this is on time
+ON_MS = {"little": 40.0, "some": 60.0, "lots": 80.0}  # within this is on time, by leeway
 WINDOW_MS = 150.0  # a hit can't belong to a note further away than this
 
 
@@ -41,8 +42,8 @@ def _hits(grid: dict[str, str], per_beat: int) -> list[tuple[float, str, str]]:
     return sorted((i / per_beat, pad, c) for pad, line in grid.items() for i, c in enumerate(line) if c != "-")
 
 
-def plan(step: dict[str, Any], bar: int | None = None, only: list[str] | None = None) -> Plan:
-    """The notes for a whole run. `bar` (from 1) loops one bar, `only` keeps some pads or one hand."""
+def plan(step: dict[str, Any], bar: int | None = None, only: list[str] | None = None, beats_long: float = 0) -> Plan:
+    """The notes for a whole run. `bar` (from 1) loops one bar, `only` keeps some pads or one hand, `beats_long` repeats it to at least that."""
     beats, bars, repeat = step["beats"], step["bars"], step["repeat"]
     raw: list[Note] = []
     if "drums" in step:
@@ -63,6 +64,7 @@ def plan(step: dict[str, Any], bar: int | None = None, only: list[str] | None = 
         first, length = max(0, min(bars - 1, bar - 1)), 1
         repeat = min(64, max(4, repeat * bars // 2))
     size, start = length * beats, first * beats
+    repeat = max(repeat, math.ceil(beats_long / size))
 
     def inside(at: float) -> bool:
         return start <= at < start + size
@@ -161,6 +163,7 @@ class Follow:
         self.held = False
         self.stopped: list[list[Note]] = []  # for each stop, the notes it waited for
         self.row = self.best = 0  # beats in a row without a stop
+        self.since = 0.0  # when the last stop was
         self.extra = 0
         self.wrong: list[str | int] = []
         self.after = -1e9
@@ -207,7 +210,7 @@ class Follow:
         move = 0.0
         if waited:
             self.stopped.append(waited)
-            self.row, move = 0, off
+            self.row, move, self.since = 0, off, self.at[self.g]
             self.after = self.at[self.g] + SAME_MS
         else:  # in time after all: the hit was on its way when the music stopped
             self.row += 1
@@ -215,8 +218,12 @@ class Follow:
         self.g, self.held, self.wrong = self.g + 1, False, []
         return group, move
 
+    def clean_ms(self) -> float:
+        """How long it has gone without a stop."""
+        return 0.0 if self.held or not self.g else self.at[self.g - 1] - self.since + self.ms
+
     def report(self, beats: int) -> dict[str, Any]:
-        n, stops = len(self.groups), len(self.stopped)
+        n, stops = max(1, self.g), len(self.stopped)
         places: dict[tuple[str, float], int] = {}
         for group in self.stopped:
             for lane, at in {(_lane(x), round(x.at % beats, 3)) for x in group}:
@@ -229,8 +236,8 @@ class Follow:
                 "trouble": trouble, "headline": head}
 
 
-def verdict(ms: float) -> str:
-    return "early" if ms < -ON_MS else "late" if ms > ON_MS else "on"
+def verdict(ms: float, on: float) -> str:
+    return "early" if ms < -on else "late" if ms > on else "on"
 
 
 def beat_name(at: float, beats: int) -> str:
@@ -245,7 +252,7 @@ def _lane(n: Note) -> str:
     return n.key if isinstance(n.key, str) else {"L": "Left hand", "R": "Right hand"}[n.hand or "R"]
 
 
-def report(notes: list[Note], extra: int, beats: int) -> dict[str, Any]:
+def report(notes: list[Note], extra: int, beats: int, on: float = ON_MS["some"]) -> dict[str, Any]:
     """Counts for the run and each pad or hand, and what to work on, in plain words."""
     total = len(notes)
     lanes: dict[str, list[Note]] = {}
@@ -254,11 +261,11 @@ def report(notes: list[Note], extra: int, beats: int) -> dict[str, Any]:
     rows = []
     for name, group in lanes.items():
         got = [n.got for n in group if n.got is not None]
-        rows.append({"name": name, "notes": len(group), "on": sum(verdict(g) == "on" for g in got), "early": sum(verdict(g) == "early" for g in got),
-                     "late": sum(verdict(g) == "late" for g in got), "missed": len(group) - len(got),
+        rows.append({"name": name, "notes": len(group), "on": sum(verdict(g, on) == "on" for g in got),
+                     "early": sum(verdict(g, on) == "early" for g in got), "late": sum(verdict(g, on) == "late" for g in got), "missed": len(group) - len(got),
                      "avg": round(mean(got), 1) if got else None, "spread": round(pstdev(got), 1) if got else None,
                      "dots": [round(g) for g in got[-60:]]})
-    out: dict[str, Any] = {"total": total, "extra": extra, "rows": rows}
+    out: dict[str, Any] = {"total": total, "extra": extra, "rows": rows, "on_ms": on}
     for k in ("on", "early", "late", "missed"):
         out[k] = sum(r[k] for r in rows)
     out["percent"] = round(100 * out["on"] / total) if total else 0

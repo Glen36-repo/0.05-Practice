@@ -2,7 +2,10 @@
 
 ## 0.2.0
 - **Stop and go**, for drums and keyboard: plays in time, stops at a note you don't play, and carries on from there when you play it. Leeway (a little, some, lots) sets how late a hit can be before it stops; "some" lets swung eighths through. Afterwards it shows where it stopped. The choice is remembered.
+- Steps keep rolling until you've held 80% on time for 10 seconds, then go on to the next one by themselves. A bar shows how close you are. Both numbers can be changed in Set-up. Stop shows how you went.
+- Leeway also sets what counts as on time when keeping time: 40, 60 or 80 ms. It was 40.
 - The left edge of each box is now the moment to hit, like notes in a MIDI editor. Before, it was the middle, so playing by eye came out early.
+- A line on every beat, and a yellow one at the start of each bar.
 - When no kit or keyboard is plugged in, or nothing is heard, it says so instead of telling you to slow down.
 - A result says when the click hasn't been lined up.
 

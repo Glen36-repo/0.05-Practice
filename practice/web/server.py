@@ -58,6 +58,8 @@ def actions(app: Practice) -> dict[str, Any]:
         "look": lambda b: app.gear.again(),
         "learn_pad": lambda b: app.set_learn(b["pad"]),
         "forget_pads": lambda b: app.forget_pads(),
+        "end": lambda b: app.end(),
+        "passing": lambda b: app.set_passing(int(b["percent"]), int(b["seconds"])),
         "leeway": lambda b: app.set_leeway(str(b["how"])),
         "switch": lambda b: app.switch(str(b["name"]), bool(b["on"])),
         "save_lesson": lambda b: app.save_lesson(b["lesson"], by(b), str(b.get("why", ""))),

@@ -110,12 +110,17 @@ def run_follow(app, late=(), **options):
     app.go(r.id, time.perf_counter() - 25)
     f = r.follow
     for g, at in zip(f.groups, f.at, strict=True):
+        if r.end is not None or at >= 16 * f.ms:
+            break
         for n in g:
             t = r.t0 + (at + app.settings.data["click_ms"]) / 1000 + (3 if n.at in late else 0)
             if n.at in late:
                 f.hold(at + 2000)
             app.hear(r.instrument, NOTE[n.key] if r.instrument == "drums" else n.key, 90, t)
-    app._finish(r)
+    if r.end is None:
+        app.end()
+    else:
+        app._finish(r)
     return app.result
 
 
@@ -129,10 +134,12 @@ def test_no_stops_leads_to_keeping_time_but_does_not_pass_the_step(app):
 
 
 def test_what_to_do_after_stops(app):
+    app.set_passing(80, 60)
     r = run_follow(app, late=(2.5, 6.5), lesson="first-rock-beat", step=3)
     assert r["stops"] == 2 and "on the & of 3 stopped you twice" in r["trouble"][0]["text"] and r["next"]["title"] == "The same again"
     r = run_follow(app, late=tuple(float(b) for b in range(16)), lesson="first-rock-beat", step=3)
     assert r["percent"] < 85 and r["next"]["options"]["only"] and r["next"]["options"]["mode"] == "follow"
+    app.set_passing(80, 10)
     r = run_follow(app, lesson="first-rock-beat", step=3, only=["Snare"])
     assert r["next"]["title"] == "Put it back together" and r["next"]["options"]["only"] is None
 
@@ -192,13 +199,17 @@ def test_live_it_stops_by_itself_and_carries_on(live):
 
     def rest():
         for n in r.plan.notes[2:]:
+            if live.run is None:
+                return
             t = r.t0 + n.at * 0.5
             time.sleep(max(0, t - time.perf_counter()))
             live.hear("drums", 38, 90, t)
 
     threading.Thread(target=rest, daemon=True).start()
     wait(lambda: live.result, 15)
-    assert live.result["stops"] == 1 and live.result["groups"] == 16
+    # 10 seconds without a stop, to the end of that bar, then on to keeping time
+    assert live.result["stops"] == 1 and live.result["roll"] and live.result["next"]["options"]["mode"] == "time"
+    assert 20 <= live.result["groups"] <= 26
 
 
 def test_rushing_a_note_still_counts_as_playing_it():

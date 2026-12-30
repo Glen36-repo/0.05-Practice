@@ -6,7 +6,7 @@ Learn drums and keyboard from scratch, with a MIDI kit and a MIDI keyboard. It s
 - **Stop and go:** plays in time, stops when you stop, and carries on when you hit the note it's waiting for. Leeway leaves room for loose timing and swing.
 - **Keyboard:** waits for the right notes, stops and goes, or keeps time. One hand at a time if you like.
 - **Chords:** 26 chords with fingers and inversions, names whatever chord you hold, and times how long each change takes.
-- **Lessons:** 10 built in, from the first beat to fills, and from finding C to inversions. A step is passed after two good runs in a row, and its speed goes up by itself.
+- **Lessons:** 10 built in, from the first beat to fills, and from finding C to inversions. A step keeps rolling until you've held 80% on time for 10 seconds (change both in Set-up), then goes on to the next one. Its speed goes up by itself.
 - **Claude:** can read your practice and write or change lessons and songs. Every change shows who made it and why, and can be undone. It can be switched off.
 
 ## Install
