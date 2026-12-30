@@ -3,11 +3,14 @@
 Learn drums and keyboard from scratch, with a MIDI kit and a MIDI keyboard. It shows what to play, plays a click and backing, listens over USB, and says what was early, late, missed or wrong. A Windows app; the kit and keyboard make their own sound.
 
 - **Drums:** notes move towards a line, every hit is marked on time, early or late. After a run: when each pad landed, how even it was, and the one thing to do next.
+- **Hear it first:** new steps are played to you before the count-in.
+- **Auto:** the next thing starts by itself after 10 seconds (Set-up changes it), so you can keep your hands on the sticks.
+- **Stuck?** After 5 minutes on a step it's broken into parts, then put back together.
 - **Stop and go:** plays in time, stops when you stop, and carries on when you hit the note it's waiting for. Leeway leaves room for loose timing and swing.
 - **Keyboard:** waits for the right notes, stops and goes, or keeps time. One hand at a time if you like.
 - **Chords:** 26 chords with fingers and inversions, names whatever chord you hold, and times how long each change takes.
 - **Hands free:** Play it again, Next and Stop from any MIDI button or pedal, or a spare pad.
-- **Lessons:** 10 built in, from the first beat to fills, and from finding C to inversions. A step keeps rolling until you've held 80% on time for 10 seconds (change both in Set-up), then goes on to the next one. Its speed goes up by itself.
+- **Lessons:** 10 built in, from the first beat to fills, and from finding C to inversions. A step keeps rolling until you've held 80% on time for 10 seconds (change both in Set-up), then goes on to the next one. Its speed goes up by itself. Passed steps come back later, so they stick.
 - **Claude:** can read your practice and write or change lessons and songs. Every change shows who made it and why, and can be undone. It can be switched off.
 
 ## Install

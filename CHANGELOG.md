@@ -1,5 +1,11 @@
 # What's new
 
+## 0.3.0
+- **Hear it first:** a step you haven't come across yet is played to you, on the screen and out loud, before the count-in. Hear it plays any step again, and can go on a MIDI button.
+- **Stuck on one?** After 5 minutes on a step without passing it, it's broken into parts: the pad, hand or bar that goes wrong most, then more of it, then all of it slower, then the whole thing again. Each part starts by itself once you've got the one before.
+- **Auto:** once you pass, the next step starts by itself after 10 seconds, on drums, keyboard and chords. Not passed yet? The same step starts again, or a part of it. Change the time or turn it off in Set-up. It doesn't start anything after Stop, or when nobody's playing.
+- **Steps from before:** a passed step comes back the next day, then after 3 days, a week, and longer each time you still have it. One that's slipped is back tomorrow. They're on Today, and now and then between new steps.
+
 ## 0.2.0
 - **Stop and go**, for drums and keyboard: plays in time, stops at a note you don't play, and carries on from there when you play it. Leeway (a little, some, lots) sets how late a hit can be before it stops; "some" lets swung eighths through. Afterwards it shows where it stopped. The choice is remembered.
 - Steps keep rolling until you've held 80% on time for 10 seconds, then go on to the next one by themselves. A bar shows how close you are. Both numbers can be changed in Set-up. Stop shows how you went.

@@ -13,9 +13,12 @@ function begin(c) {
 }
 const text = (g, t, x, y, size, col, align = 'left', weight = 700) => { g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = col; g.textAlign = align; g.fillText(t, x, y); };
 
-const HOLD = '#ffa033', BAR = '#c9a62e', BEAT = '#474b57';
+const LISTEN = '#6db3ff', HOLD = '#ffa033', BAR = '#c9a62e', BEAT = '#474b57';
 // Stop and go has stopped: say what for, big enough to read from the stool.
-function waiting(g, words, x, y, w) { g.font = `800 28px ${FONT}`; const t = `WAITING: ${words}`, tw = Math.min(w, g.measureText(t).width + 36); g.beginPath(); g.roundRect(x - tw / 2, y, tw, 42, 8); g.fillStyle = HOLD; g.fill(); g.font = `800 28px ${FONT}`; g.fillStyle = '#101114'; g.textAlign = 'center'; g.fillText(t, x, y + 31, w - 20); }
+function waiting(g, t, x, y, w, fill = HOLD) { g.font = `800 28px ${FONT}`; const tw = Math.min(w, g.measureText(t).width + 36); g.beginPath(); g.roundRect(x - tw / 2, y, tw, 42, 8); g.fillStyle = fill; g.fill(); g.font = `800 28px ${FONT}`; g.fillStyle = '#101114'; g.textAlign = 'center'; g.fillText(t, x, y + 31, w - 20); }
+
+// playing it to you, before the count-in
+export const listening = (run, beat) => run.demo_beats > 0 && beat < run.demo_beats - run.count_in;
 
 export function lanes(c, run, marks, beat, stop) {
   const [g, w, hh] = begin(c), pads = ORDER.filter((p) => run.notes.some((n) => n.key === p));
@@ -25,24 +28,26 @@ export function lanes(c, run, marks, beat, stop) {
   for (let b = Math.max(-run.count_in, first); b < last; b++) {
     const in_bar = ((b % run.beats) + run.beats) % run.beats;
     g.fillStyle = in_bar === 0 ? BAR : BEAT; g.fillRect(X(b) - 1, top, 2, hh - top);
-    text(g, in_bar + 1, X(b), 31, 23, b < 0 ? '#ffd23a' : '#fff', 'center'); if (near < 1) text(g, '&', X(b + 0.5), 30, 17, '#b4b8c2', 'center', 400);
+    text(g, in_bar + 1, X(b), 31, 23, b < 0 && b >= run.demo_beats - run.count_in ? '#ffd23a' : '#fff', 'center'); if (near < 1) text(g, '&', X(b + 0.5), 30, 17, '#b4b8c2', 'center', 400);
   }
   pads.forEach((p, i) => {
     const y = top + rh * (i + 0.5); g.fillStyle = '#2a2c34'; g.fillRect(0, top + rh * i, w, 1);
-    for (const n of run.notes) {
+    for (const n of run.shown) {
       if (n.key !== p || n.at < first || n.at > last) continue;
       const m = marks.get(n.i), x = X(n.at), s = size * (n.mark === 'g' ? 0.6 : n.mark === 'X' ? 1.12 : 1), col = m ? MARK[m[2]] : COLOUR[p] ?? '#d8dde8';
+      g.globalAlpha = n.i < 0 && (beat < n.at || beat > n.at + 0.3) ? 0.4 : 1; // one that's played to you lights up as it sounds
       // the left edge is the moment to hit, like notes in a MIDI editor; cymbals are round on the right
       g.beginPath(); g.roundRect(x, y - s / 2, s, s, /hat|Crash|Ride/.test(p) ? [4, s / 2, s / 2, 4] : [4, s * 0.2, s * 0.2, 4]);
       if (m) { g.lineWidth = 4; g.strokeStyle = col; g.stroke(); if (m[2] === 'on') { g.globalAlpha = 0.28; g.fillStyle = col; g.fill(); g.globalAlpha = 1; } } else { g.fillStyle = col; g.fill(); if (n.mark === 'X') { g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); } }
       if (stop && n.group === stop.group && stop.want.includes(n.key)) { g.beginPath(); g.roundRect(x - 7, y - s / 2 - 7, s + 14, s + 14, s * 0.25); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke(); }
+      g.globalAlpha = 1;
       if (m && WORD[m[2]]) text(g, WORD[m[2]], x, y + s / 2 + 15, 12, col);
     }
     g.fillStyle = '#17181d'; g.fillRect(0, top + rh * i + 1, side, rh - 1); text(g, p, 18, y + 7, 19, COLOUR[p] ?? '#d8dde8');
   });
   g.fillStyle = '#17181d'; g.fillRect(0, 0, side, top); text(g, 'Count', 18, 30, 16, '#b4b8c2', 'left', 500);
   g.fillStyle = stop ? HOLD : '#fff'; g.fillRect(now - (stop ? 4 : 2), top, stop ? 8 : 4, hh - top);
-  if (stop) waiting(g, stop.words, side + (w - side) / 2, 2, w - side);
+  if (stop) waiting(g, 'WAITING: ' + stop.words, side + (w - side) / 2, 2, w - side); else if (listening(run, beat)) waiting(g, 'LISTEN', side + (w - side) / 2, 2, w - side, LISTEN);
 }
 
 // White keys side by side; each black key sits over the join.
@@ -83,14 +88,14 @@ export function chordKeys(c, chord, held, hide) {
 }
 
 export function falling(c, run, marks, beat, held, state, stop) {
-  const [g, w, hh] = begin(c), at = layout(run.range, w), kh = Math.min(190, hh * 0.34), floor = hh - kh - 5, waits = run.kind !== 'time' && run.kind !== 'follow';
+  const [g, w, hh] = begin(c), at = layout(run.range, w), kh = Math.min(190, hh * 0.34), floor = hh - kh - 5, demo = listening(run, beat), waits = run.kind !== 'time' && run.kind !== 'follow' && !demo;
   const row = 84, bh = waits ? row : Math.max(56, Math.min(110, floor / 5));
   const from = waits ? state.group : 0;
   const Y = (n) => waits ? floor - (n.group - from) * row - 10 : floor - (n.at - beat) * bh;
   const tall = (n) => waits ? 60 : Math.max(26, n.len * bh - 6);
-  if (!waits) for (let b = Math.max(0, Math.floor(beat)); b < Math.min(run.total, beat + floor / bh + 1); b++) { g.fillStyle = b % run.beats === 0 ? BAR : BEAT; g.fillRect(0, floor - (b - beat) * bh - 1, w, 2); }
+  if (!waits) for (let b = Math.max(-run.count_in, Math.floor(beat)); b < Math.min(run.total, beat + floor / bh + 1); b++) { g.fillStyle = b % run.beats === 0 ? BAR : BEAT; g.fillRect(0, floor - (b - beat) * bh - 1, w, 2); }
   let label = -1;
-  for (const n of run.notes) {
+  for (const n of waits ? run.notes : run.shown) {
     const y = Y(n), t = tall(n); if (n.group < from || y - t > floor + 60 || y < -20 || !at.has(n.key)) continue;
     const [x, kw] = at.get(n.key), m = marks.get(n.i), col = m && !waits ? MARK[m[2]] : n.hand === 'L' ? L : R, y0 = Math.min(y, floor);
     if (y - t < floor) { g.globalAlpha = waits && n.group > from ? 0.75 : 1; g.beginPath(); g.roundRect(x + kw * 0.07, y - t, kw * 0.86, Math.max(4, y0 - y + t), 7); g.fillStyle = col; g.fill(); g.globalAlpha = 1; if (n.finger && y0 - (y - t) > 24) text(g, n.finger, x + kw / 2, y0 - 7, Math.min(19, kw * 0.6), '#101114', 'center', 800); }
@@ -98,7 +103,7 @@ export function falling(c, run, marks, beat, held, state, stop) {
     if (n.label && n.group !== label && y < floor + 10 && y > 24) { label = n.group; text(g, n.label, 16, y - 14, 25, waits ? (n.group === from ? '#fff' : '#b4b8c2') : '#fff'); }
   }
   g.fillStyle = stop ? HOLD : '#fff'; g.fillRect(0, floor - (stop ? 4 : 0), w, stop ? 9 : 5);
-  if (stop) waiting(g, stop.words, w / 2, 12, w);
-  const target = new Map(run.notes.filter((n) => waits ? n.group === from : stop ? n.group === stop.group : beat >= n.at - 0.05 && beat < n.at + n.len).map((n) => [n.key, n]));
-  keyboard(g, at, floor + 5, kh, (n) => { const t = target.get(n), down = held.includes(n); return t ? (down ? { fill: '#3ddc84' } : { ring: t.hand === 'L' ? L : R }) : down ? { fill: waits ? '#ffa033' : '#9aa0ad' } : null; });
+  if (stop) waiting(g, 'WAITING: ' + stop.words, w / 2, 12, w); else if (demo) waiting(g, 'LISTEN', w / 2, 12, w, LISTEN);
+  const target = new Map((demo ? run.demo : run.notes).filter((n) => waits ? n.group === from : stop ? n.group === stop.group : beat >= n.at - 0.05 && beat < n.at + n.len).map((n) => [n.key, n]));
+  keyboard(g, at, floor + 5, kh, (n) => { const t = target.get(n), down = held.includes(n); return t ? (demo ? { fill: LISTEN } : down ? { fill: '#3ddc84' } : { ring: t.hand === 'L' ? L : R }) : down ? { fill: waits ? '#ffa033' : '#9aa0ad' } : null; });
 }

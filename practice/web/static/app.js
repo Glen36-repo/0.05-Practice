@@ -1,6 +1,6 @@
 import { $, act, btn, get, h, kit, onFail, put, SHARP } from './common.js';
 import { chordSound, Player, wake } from './sound.js';
-import { chordKeys, falling, lanes, range } from './stage.js';
+import { chordKeys, falling, lanes, listening, range } from './stage.js';
 
 const main = $('#main');
 let S = null, stop = null, seen = 0, pressed = null, last = null, lastPlayed = 'drums', view = 'today', arg = null, player = null, run = null, marks = new Map(), shown = null, token = 0, live = null, msgTimer = 0;
@@ -33,6 +33,7 @@ async function play(options) {
 }
 async function begin() {
   run = await get('run'); lastPlayed = run.instrument; last = null; marks = new Map(); shown = null; stop = null; seen = 0;
+  run.shown = [...run.demo, ...run.notes];
   if (run.instrument === 'keys' && run.kind !== 'lineup') run.range = range(run.notes.map((n) => n.key));
   const p = player = new Player(run, S.settings);
   view = 'playing'; mark(run.kind === 'lineup' ? 'setup' : run.options.chords ? 'chords' : run.instrument); say(); token++;
@@ -47,7 +48,10 @@ function frame() {
   const b = player.beat();
   if (run.kind === 'lineup') { put($('#count'), b < 0 ? (b < -run.count_in ? 'Get ready' : 'Count in: ' + (Math.floor(b) + run.count_in + 1)) : `Hit ${Math.min(16, Math.floor(b) + 1)} of 16`); return requestAnimationFrame(frame); }
   if (run.instrument === 'drums') lanes(canvas, run, marks, b, stop); else falling(canvas, run, marks, b, S.held, S.run ?? { group: 0 }, stop);
-  if (run.kind === 'time' || run.kind === 'follow') put($('#where'), b < 0 ? 'Count in' : `Bar ${Math.min(run.total / run.beats, Math.floor(b / run.beats) + 1)}${run.rolls ? '' : ` of ${run.total / run.beats}`}`);
+  const ears = listening(run, b);
+  if (ears) { put($('#where'), 'Listen'); put($('#say'), run.kind === 'time' || run.kind === 'follow' ? 'Listen first. Then it counts you in.' : 'Listen first. Then it\u2019s your turn.'); } else if (run.ears) during();
+  run.ears = ears;
+  if (!ears && (run.kind === 'time' || run.kind === 'follow')) put($('#where'), b < 0 ? 'Count in' : `Bar ${Math.min(run.total / run.beats, Math.floor(b / run.beats) + 1)}${run.rolls ? '' : ` of ${run.total / run.beats}`}`);
   requestAnimationFrame(frame);
 }
 function playScreen() {
@@ -59,10 +63,10 @@ function playScreen() {
   const way = (on) => act('switch', { name: 'stop_go_' + run.instrument, on }).then(() => again({ mode: on ? 'follow' : 'time' })).catch(() => {});
   const speed = (d) => again({ bpm: Math.max(30, Math.min(240, run.bpm + d)) });
   return [
-    h('div', { class: 'row between' }, h('div', {}, h('h2', { style: 'font-size:28px' }, run.title), h('p', { class: 'dim' }, run.lesson_title + (run.steps > 1 ? `, step ${o.step + 1} of ${run.steps}` : '') + (o.only ? `, ${o.only.map((x) => ({ L: 'left hand', R: 'right hand' }[x] ?? x)).join(' and ')} only` : ''))), h('b', { id: 'where', style: 'font-size:20px' })),
+    h('div', { class: 'row between' }, h('div', {}, h('h2', { style: 'font-size:28px' }, run.title), h('p', { class: 'dim' }, run.lesson_title + (run.steps > 1 ? `, step ${o.step + 1} of ${run.steps}` : '') + (run.part ? `, part ${run.part[0]} of ${run.part[1]}` : '') + (o.bar ? `, bar ${o.bar}` : '') + (o.only ? `, ${o.only.map((x) => ({ L: 'left hand', R: 'right hand' }[x] ?? x)).join(' and ')} only` : ''))), h('b', { id: 'where', style: 'font-size:20px' })),
     h('div', { id: 'stage' }, canvas),
     h('div', { class: 'cols' }, h('p', { class: 'say', id: 'say', 'aria-live': timed ? 'off' : 'polite' }, run.tip), timed && h('div', { class: 'panel counts', style: 'padding:12px 22px' }, run.rolls && h('div', { class: 'meter' }, h('i', { id: 'w-bar' }), h('u', { id: 'w-need', hidden: follows, style: `left:${S.settings.pass_percent}%` }), h('span', { id: 'w-text' })), follows ? [count('n-row', 'on-t', 'in a row'), count('n-stops', 'late', 'stops')] : [count('n-on', 'on-t', 'on time'), count('n-early', 'early', 'early'), count('n-late', 'late', 'late'), count('n-missed', 'missed', 'missed')])),
-    h('footer', {}, btn('Stop', finish, { class: 'stop' }), btn('Restart', () => again({})),
+    h('footer', {}, btn('Stop', finish, { class: 'stop' }), btn('Restart', () => again({})), btn('Hear it', () => again({ hear: true }), { title: 'Plays it to you, then counts you in.' }),
       timed && [btn('\u2212', () => speed(-5), { 'aria-label': 'Slower' }), h('b', { style: 'min-width:92px;text-align:center;font-size:20px' }, `${Math.round(run.bpm)} bpm`), btn('+', () => speed(5), { 'aria-label': 'Faster' })],
       run.kind !== 'chords' && h('span', { class: 'row', role: 'group', 'aria-label': 'Timing' },
         run.instrument === 'keys' && btn('Wait for me', () => again({ mode: 'wait' }), { 'aria-pressed': String(!timed), title: 'No beat. Take as long as you like on each note.' }),
@@ -72,6 +76,7 @@ function playScreen() {
       run.bars > 1 && !o.chords && pick('Bar', o.bar ?? '', [['', 'All'], ...Array.from({ length: Math.min(run.bars, 32) }, (_, i) => [i + 1, `Loop ${i + 1}`])], (v) => again({ bar: v ? +v : null })),
       pads && pick('Pads', o.only?.length === 1 ? o.only[0] : '', [['', 'All'], ...pads.map((p) => [p, `${p} only`])], (v) => again({ only: v ? [v] : null })),
       run.instrument === 'keys' && !o.chords && pick('Hands', o.only?.[0] ?? '', [['', 'Both'], ['L', 'Left'], ['R', 'Right']], (v) => again({ only: v ? [v] : null })),
+      btn('Auto', (e) => flip('auto_next', e), { 'aria-pressed': String(S.settings.auto_next), title: 'The next one starts by itself' }),
       timed && btn('Click', (e) => flip('click', e), { 'aria-pressed': String(S.settings.click), title: 'From the next go' }),
       timed && (run.bass.length + run.beat.length > 0) && btn('Backing', (e) => flip('backing', e), { 'aria-pressed': String(S.settings.backing), title: 'From the next go' })),
   ];
@@ -85,6 +90,7 @@ const BUTTON = {
     if (!run || run.kind === 'lineup' || run.options.chords) return run ? null : BUTTON.start();
     return run.options.step + 1 < run.steps ? play({ lesson: run.options.lesson, step: run.options.step + 1 }) : say('That\u2019s the last step of this lesson.');
   },
+  hear: () => run && run.kind !== 'lineup' ? play({ ...run.options, hear: true }) : view === 'result' && last && last.kind !== 'lineup' ? play({ ...last.options, hear: true }) : null,
   stop: () => run ? (run.kind === 'lineup' ? home() : finish()) : view === 'result' && $('#roll') ? stay() : null,
   start: async () => { const t = (await get('home'))[lastPlayed]; if (t) { const x = t.items.find((i) => i.what === 'Today\u2019s step' || i.what === "Today's step") ?? t.items[0]; return play({ lesson: x.lesson, step: x.step }); } },
 };
@@ -97,6 +103,7 @@ function during() {
   for (const m of r.marked > seen ? r.marks.slice(seen - r.marked) : []) marks.set(m[0], m);
   seen = r.marked;
   if (r.window) meter(r.window);
+  if (run.ears) return;
   if (run.kind === 'follow') {
     const name = (k) => typeof k === 'string' ? k : SHARP[k % 12], held = r.held !== null;
     player.follow(r.held, r.t0);
@@ -104,7 +111,7 @@ function during() {
     put($('#n-row'), r.row); put($('#n-stops'), r.stops);
     const them = r.want.map(name).join(', ').replace(/, ([^,]*)$/, ' and $1');
     put($('#say'), !held ? run.tip : r.wrong.length ? `That was ${name(r.wrong.at(-1))}. Play ${them} to carry on.` : `Play ${them} to carry on.`);
-  } else if (run.kind === 'time') { const n = { on: 0, early: 0, late: 0, missed: 0 }; for (const m of marks.values()) n[m[2]]++; for (const k in n) put($('#n-' + k), n[k]); } else if (run.kind !== 'lineup') {
+  } else if (run.kind === 'time') { put($('#say'), run.tip); const n = { on: 0, early: 0, late: 0, missed: 0 }; for (const m of marks.values()) n[m[2]]++; for (const k in n) put($('#n-' + k), n[k]); } else if (run.kind !== 'lineup') {
     const want = run.notes.filter((n) => n.group === r.group), need = want.filter((n) => !S.held.includes(n.key)), groups = run.notes.at(-1).group + 1;
     put($('#where'), `${Math.min(r.group + 1, groups)} of ${groups}`);
     if (!want.length) return;
@@ -124,7 +131,7 @@ function meter(w) {
 // straight on to the next thing, so nobody has to put the sticks down
 function rollOn(r) {
   if (!r.roll || !r.next) return;
-  const mine = token; let left = 5; const box = $('#roll');
+  const mine = token; let left = S.settings.next_seconds; const box = $('#roll');
   const go = () => { if (mine !== token || !box?.isConnected || box.dataset.stay) return; put(box, `Starts in ${left}`); if (left-- === 0) play(r.next.options); else setTimeout(go, 1000); };
   go();
 }
@@ -133,7 +140,7 @@ function rollOn(r) {
 function resultScreen(r) {
   if (r.kind === 'lineup') return h('div', { class: 'panel' }, h('h2', {}, r.ok ? 'Lined up' : 'Not enough hits to line up'), h('p', { style: 'margin:14px 0' }, r.ok ? `The click reaches you ${Math.abs(r.ms)} ms ${r.ms < 0 ? 'before' : 'after'} the PC sends it, and that's taken off from now on. Your hits varied by about ${r.spread} ms.` : `Only ${r.heard} of 16 hits were near a click. Check the click is loud enough, then go again.`), h('div', { class: 'row' }, btn('Go again', () => lineup(r.instrument), { class: r.ok ? '' : 'go' }), btn('Back to Set-up', () => show('setup'), { class: r.ok ? 'go' : '' })));
   const nxt = r.next && h('div', { class: 'panel row between', style: 'border-color:var(--yellow)' }, h('div', {}, h('h3', {}, 'Next: ' + r.next.title), h('p', { class: 'dim' }, r.next.why)), h('div', { class: 'row' }, r.roll && h('b', { id: 'roll', class: 'on-t', style: 'font-size:20px;min-width:110px' }), r.roll && btn('Stay here', stay, { id: 'stay' }), btn('Play it again', () => play({ ...r.options })), btn('Do this next', () => play(r.next.options), { class: 'go' })));
-  const big = (v, t, c) => h('div', { class: 'panel' }, h('b', { class: c }, v), t), passed = r.passed && h('p', { class: 'say' }, h('b', { class: 'on-t' }, 'Step passed. '), r.kind === 'time' && r.roll ? `${r.percent}% over ${S.settings.pass_seconds} seconds.` : 'Two good ones in a row.');
+  const big = (v, t, c) => h('div', { class: 'panel' }, h('b', { class: c }, v), t), passed = r.passed && h('p', { class: 'say' }, h('b', { class: 'on-t' }, 'Step passed. '), r.kind === 'time' && r.met ? `${r.percent}% over ${S.settings.pass_seconds} seconds.` : 'Two good ones in a row.');
   const head = (sub) => h('div', {}, h('h2', {}, r.headline), h('p', { class: 'dim', style: 'margin-top:6px' }, sub));
   if (r.silent) return [head(`${r.lesson_title}: ${r.title}`), h('div', { class: 'panel', style: 'border-color:var(--yellow)' }, h('h3', {}, S.has[r.instrument] ? `The ${kit[r.instrument].toLowerCase()} ${r.instrument === 'drums' ? 'are' : 'is'} plugged in, but nothing came through` : `This PC can\u2019t find your ${r.instrument === 'drums' ? 'kit' : 'keyboard'}`), h('p', { style: 'margin:10px 0 16px' }, S.has[r.instrument] ? 'Open Set-up and hit a pad or a key. Something should flash or show there.' : CABLE), h('div', { class: 'row' }, btn('Go to Set-up', () => show('setup'), { class: 'go' }), btn('Play it again', () => play({ ...r.options }))))];
   if (r.kind === 'follow') return [head(`${r.lesson_title}: ${r.title}, ${r.bpm} bpm, ${r.bars} bars, stop and go${r.extra ? `, ${r.extra} extra hit${r.extra > 1 ? 's' : ''}` : ''}`), h('div', { class: 'big' }, big(`${r.clean} of ${r.groups}`, 'without a stop', 'on-t'), big(r.stops, r.stops === 1 ? 'stop' : 'stops', r.stops ? 'late' : 'on-t'), big(r.best, 'most in a row', '')),
@@ -207,7 +214,7 @@ const VIEWS = {
       if (k !== key) { key = k; list.replaceChildren(...(S.gear.length ? S.gear.map((x) => h('li', {}, h('span', { class: 'grow' }, h('b', {}, x.name), x.problem && h('span', { class: 'late' }, `  ${x.problem}`)), h('select', { 'aria-label': `What ${x.name} is`, onchange: (e) => quiet(act('role', { name: x.name, role: e.target.value })) }, [['drums', 'Drums'], ['keys', 'Keyboard'], ['buttons', 'Buttons'], ['off', 'Not used']].map(([v, t]) => h('option', { value: v, selected: v === x.role }, t))))) : [h('li', {}, 'No MIDI gear found. Check the USB cable and that it\u2019s switched on.')])); }
       for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.pad === S.learn_pad));
       const kb = JSON.stringify([S.buttons, S.learn_button]);
-      if (knobs.dataset.key !== kb) { knobs.dataset.key = kb; knobs.replaceChildren(...[['again', 'Play it again'], ['next', 'Next'], ['stop', 'Stop']].map(([id, name]) => h('li', {}, h('b', { style: 'width:130px' }, name), h('span', { class: S.learn_button === id ? 'grow late' : 'grow dim', 'aria-live': 'polite' }, S.learn_button === id ? 'Press the button or pedal now.' : said(S.buttons[id])), btn(S.learn_button === id ? 'Cancel' : 'Learn', () => quiet(act('learn_button', { name: S.learn_button === id ? null : id })), { 'aria-label': `${S.learn_button === id ? 'Cancel' : 'Learn'} ${name}` }), S.buttons[id] && btn('Clear', () => quiet(act('forget_button', { name: id })), { 'aria-label': `Clear ${name}` })))); }
+      if (knobs.dataset.key !== kb) { knobs.dataset.key = kb; knobs.replaceChildren(...[['again', 'Play it again'], ['next', 'Next'], ['stop', 'Stop'], ['hear', 'Hear it']].map(([id, name]) => h('li', {}, h('b', { style: 'width:130px' }, name), h('span', { class: S.learn_button === id ? 'grow late' : 'grow dim', 'aria-live': 'polite' }, S.learn_button === id ? 'Press the button or pedal now.' : said(S.buttons[id])), btn(S.learn_button === id ? 'Cancel' : 'Learn', () => quiet(act('learn_button', { name: S.learn_button === id ? null : id })), { 'aria-label': `${S.learn_button === id ? 'Cancel' : 'Learn'} ${name}` }), S.buttons[id] && btn('Clear', () => quiet(act('forget_button', { name: id })), { 'aria-label': `Clear ${name}` })))); }
       put(learn, S.learn_pad ? `Hit the ${S.learn_pad} now.` : '');
       put(last, S.pad ? `${S.pad.pad || 'Not a pad this app knows'}, strength ${S.pad.vel}` : 'Hit any pad.');
       if (S.pad && S.pad.n !== n) { n = S.pad.n; const b = [...box.children].find((x) => x.dataset.pad === S.pad.pad); if (b) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } }
@@ -216,13 +223,13 @@ const VIEWS = {
       h('section', { class: 'panel' }, h('h3', {}, 'Line up the click'), h('p', { style: 'margin:8px 0 14px' }, 'Hit the snare, or any key, on every click: 4 to count in, then 16. This works out how late the click reaches you.'), h('p', { class: 'dim', style: 'margin-bottom:14px' }, S.settings.lined_up ? `Lined up: ${Math.round(S.settings.click_ms)} ms is taken off. Do it again if you change speakers or headphones.` : 'Not lined up yet.'), h('div', { class: 'row' }, btn('With the drums', () => lineup('drums'), { class: 'drums' }), btn('With the keyboard', () => lineup('keys'), { class: 'keys' })))),
     h('section', { class: 'panel' }, h('h3', {}, 'Pads'), h('p', { style: 'margin:8px 0 14px' }, 'Hit each pad: its button should flash. If the wrong one flashes, press the right button here, then hit the pad.'), last, h('div', { style: 'height:12px' }), box, learn, h('div', { class: 'row', style: 'margin-top:12px' }, btn('Back to the TD-17\u2019s own pads', () => quiet(act('forget_pads'))))),
     h('section', { class: 'panel' }, h('h3', {}, 'Buttons on a MIDI controller'), h('p', { style: 'margin:8px 0 14px' }, 'Set the controller to Buttons in the list above, press Learn, then press its button or pedal. A spare pad on the kit works too, but only between goes.'), knobs),
-    h('section', { class: 'panel' }, h('h3', {}, 'Passing a step'), h('p', { style: 'margin:8px 0 14px' }, 'A step keeps rolling until you hold this, then goes on to the next one.'), h('div', { class: 'row' }, choose('On time, percent', 'pass_percent', [60, 65, 70, 75, 80, 85, 90, 95], '%'), choose('For how long', 'pass_seconds', [5, 10, 15, 20, 30, 45, 60], ' seconds')))];
+    h('section', { class: 'panel' }, h('h3', {}, 'Passing a step'), h('p', { style: 'margin:8px 0 14px' }, 'A step keeps rolling until you hold this. With Auto on, whatever is next then starts by itself, so you never have to touch the computer. It waits if you press Stop or walk away.'), h('div', { class: 'row' }, choose('On time, percent', 'pass_percent', [60, 65, 70, 75, 80, 85, 90, 95], '%'), choose('For how long', 'pass_seconds', [5, 10, 15, 20, 30, 45, 60], ' seconds'), btn('Auto', (e) => flip('auto_next', e), { 'aria-pressed': String(S.settings.auto_next) }), choose('Next one starts after', 'next_seconds', [3, 5, 10, 15, 20, 30], ' seconds')))];
   },
 };
 const said = (b) => { const m = /^(\w+) (\d+) ch (\d+)$/.exec(b ?? ''); return m ? `${{ note: 'Note', cc: 'Controller', program: 'Program change' }[m[1]]} ${m[2]}, channel ${m[3]}` : 'Not set'; };
 function choose(label, name, values, unit) {
   const now = S.settings[name], all = values.includes(now) ? values : [...values, now].sort((a, b) => a - b);
-  return h('label', {}, label + ' ', h('select', { onchange: (e) => { const s = { percent: S.settings.pass_percent, seconds: S.settings.pass_seconds, [name.slice(5)]: +e.target.value }; quiet(act('passing', s).then((d) => { S = d; })); } }, all.map((v) => h('option', { value: v, selected: v === now }, v + unit))));
+  return h('label', {}, label + ' ', h('select', { onchange: (e) => { const s = name === 'next_seconds' ? { seconds: +e.target.value } : { percent: S.settings.pass_percent, seconds: S.settings.pass_seconds, [name.slice(5)]: +e.target.value }; quiet(act(name === 'next_seconds' ? name : 'passing', s).then((d) => { S = d; })); } }, all.map((v) => h('option', { value: v, selected: v === now }, v + unit))));
 }
 async function course(i) {
   const d = await get('lessons'), p = (await get('progress'))[i], rows = d.lessons.filter((x) => x.instrument === i), now = p.lessons.find((x) => x.status === 'Now');

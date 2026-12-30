@@ -56,13 +56,17 @@ export class Player {
     this.gap = median(s);
     this.t0 = ctx.currentTime + 0.35 + this.run.count_in * this.spb;
     const all = this.all = [];
-    if (this.run.kind === 'time' || this.run.kind === 'follow' || this.run.kind === 'lineup') {
-      for (let b = -this.run.count_in; b < this.run.total; b++) if (this.click || b < 0) all.push([b, 'click', ((b % this.run.beats) + this.run.beats) % this.run.beats === 0]);
+    const beats = this.run.kind === 'time' || this.run.kind === 'follow' || this.run.kind === 'lineup';
+    if (beats || this.run.demo_beats) {
+      for (let b = -this.run.count_in; b < (beats ? this.run.total : 0); b++) if (this.click || b < 0) all.push([b, 'click', ((b % this.run.beats) + this.run.beats) % this.run.beats === 0]);
       if (this.backing) { for (const n of this.run.bass) all.push([n.at, 'bass', n]); for (const n of this.run.beat) all.push([n.at, 'drum', n.pad]); }
+      for (const n of this.run.demo ?? []) all.push([n.at, 'hear', n]);
       all.sort((a, b) => a[0] - b[0]);
     }
     this.sound(all);
     this.app0 = appTime(this.t0 * 1000 + this.gap);
+    // with no beat to keep, your turn starts once it has been played to you
+    if (!beats) { await sleep(Math.max(0, -this.beat() * this.spb * 1000)); if (this.dead) return; }
     await go(this.app0);
   }
   sound(todo) { this.hush(); this.out = ctx.createGain(); this.out.connect(ctx.destination); this.todo = todo.slice(); this.feed(); this.timer = setInterval(() => this.feed(), 100); }
@@ -83,6 +87,7 @@ export class Player {
     while (this.todo.length && this.t0 + this.todo[0][0] * this.spb < ctx.currentTime + 1.2) {
       const [at, what, x] = this.todo.shift(), t = Math.max(ctx.currentTime, this.t0 + at * this.spb);
       if (what === 'click') tone(t, x ? 1600 : 1050, 0.045, { type: 'sine', vol: 0.45 }, this.out);
+      else if (what === 'hear') { if (typeof x.key === 'string') drum(t, x.key, this.out); else tone(t, hz(x.key), Math.max(0.15, x.len * this.spb * 0.95), { vol: 0.16 }, this.out); }
       else if (what === 'bass') tone(t, hz(x.note), x.len * this.spb, { vol: 0.32 }, this.out); else drum(t, x, this.out);
     }
   }
