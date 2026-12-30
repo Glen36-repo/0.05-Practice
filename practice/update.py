@@ -28,7 +28,7 @@ from typing import Any
 
 from . import __version__
 
-RELEASES = "https://api.github.com/repos/Glen36-repo/0.05-practice/releases?per_page=10"
+RELEASES = "https://api.github.com/repos/Glen36-repo/0.05-Practice/releases?per_page=10"
 ASSET = re.compile(r"0\.05-PRACTICE-Setup-[\d.]+\.exe")
 STARTED, CLOSING = "0.05PracticeUpdate", "0.05PracticeClosing"
 CHECK_AFTER_S, CHECK_EVERY_S = 15.0, 4 * 3600.0
