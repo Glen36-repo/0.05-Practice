@@ -17,6 +17,10 @@ const LISTEN = '#6db3ff', HOLD = '#ffa033', BAR = '#c9a62e', BEAT = '#474b57';
 // Stop and go has stopped: say what for, big enough to read from the stool.
 function waiting(g, t, x, y, w, fill = HOLD) { g.font = `800 28px ${FONT}`; const tw = Math.min(w, g.measureText(t).width + 36); g.beginPath(); g.roundRect(x - tw / 2, y, tw, 42, 8); g.fillStyle = fill; g.fill(); g.font = `800 28px ${FONT}`; g.fillStyle = '#101114'; g.textAlign = 'center'; g.fillText(t, x, y + 31, w - 20); }
 
+// Master Mode: how much of a note is left to see. One that's been played, or that it's waiting for, is always there.
+const LEFT = [1, 0.62, 0.34, 0.14, 0];
+const seen = (run, n, marks, stop) => !run.faded || n.i < 0 || marks.has(n.i) || (stop && n.group === stop.group) ? 1 : LEFT[run.faded[Math.floor(n.at / run.beats + 1e-6) % run.faded.length]];
+
 // playing it to you, before the count-in
 export const listening = (run, beat) => run.demo_beats > 0 && beat < run.demo_beats - run.count_in;
 
@@ -34,8 +38,9 @@ export function lanes(c, run, marks, beat, stop) {
     const y = top + rh * (i + 0.5); g.fillStyle = '#2a2c34'; g.fillRect(0, top + rh * i, w, 1);
     for (const n of run.shown) {
       if (n.key !== p || n.at < first || n.at > last) continue;
+      const left = seen(run, n, marks, stop); if (!left) continue;
       const m = marks.get(n.i), x = X(n.at), s = size * (n.mark === 'g' ? 0.6 : n.mark === 'X' ? 1.12 : 1), col = m ? MARK[m[2]] : COLOUR[p] ?? '#d8dde8';
-      g.globalAlpha = n.i < 0 && (beat < n.at || beat > n.at + 0.3) ? 0.4 : 1; // one that's played to you lights up as it sounds
+      g.globalAlpha = n.i < 0 && (beat < n.at || beat > n.at + 0.3) ? 0.4 : left; // one that's played to you lights up as it sounds
       // the left edge is the moment to hit, like notes in a MIDI editor; cymbals are round on the right
       g.beginPath(); g.roundRect(x, y - s / 2, s, s, /hat|Crash|Ride/.test(p) ? [4, s / 2, s / 2, 4] : [4, s * 0.2, s * 0.2, 4]);
       if (m) { g.lineWidth = 4; g.strokeStyle = col; g.stroke(); if (m[2] === 'on') { g.globalAlpha = 0.28; g.fillStyle = col; g.fill(); g.globalAlpha = 1; } } else { g.fillStyle = col; g.fill(); if (n.mark === 'X') { g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); } }
@@ -97,13 +102,14 @@ export function falling(c, run, marks, beat, held, state, stop) {
   let label = -1;
   for (const n of waits ? run.notes : run.shown) {
     const y = Y(n), t = tall(n); if (n.group < from || y - t > floor + 60 || y < -20 || !at.has(n.key)) continue;
+    const left = waits && state.wrong?.length && n.group === from ? 1 : seen(run, n, marks, stop); if (!left) continue;
     const [x, kw] = at.get(n.key), m = marks.get(n.i), col = m && !waits ? MARK[m[2]] : n.hand === 'L' ? L : R, y0 = Math.min(y, floor);
-    if (y - t < floor) { g.globalAlpha = waits && n.group > from ? 0.75 : 1; g.beginPath(); g.roundRect(x + kw * 0.07, y - t, kw * 0.86, Math.max(4, y0 - y + t), 7); g.fillStyle = col; g.fill(); g.globalAlpha = 1; if (n.finger && y0 - (y - t) > 24) text(g, n.finger, x + kw / 2, y0 - 7, Math.min(19, kw * 0.6), '#101114', 'center', 800); }
+    if (y - t < floor) { g.globalAlpha = (waits && n.group > from ? 0.75 : 1) * left; g.beginPath(); g.roundRect(x + kw * 0.07, y - t, kw * 0.86, Math.max(4, y0 - y + t), 7); g.fillStyle = col; g.fill(); g.globalAlpha = 1; if (n.finger && y0 - (y - t) > 24) text(g, n.finger, x + kw / 2, y0 - 7, Math.min(19, kw * 0.6), '#101114', 'center', 800); }
     if (m && WORD[m[2]] && !waits && y > floor - 30 && y < floor + 50) text(g, WORD[m[2]], x + kw / 2, floor - 34, 12, MARK[m[2]], 'center');
-    if (n.label && n.group !== label && y < floor + 10 && y > 24) { label = n.group; text(g, n.label, 16, y - 14, 25, waits ? (n.group === from ? '#fff' : '#b4b8c2') : '#fff'); }
+    if (n.label && n.group !== label && y < floor + 10 && y > 24) { label = n.group; g.globalAlpha = left; text(g, n.label, 16, y - 14, 25, waits ? (n.group === from ? '#fff' : '#b4b8c2') : '#fff'); g.globalAlpha = 1; }
   }
   g.fillStyle = stop ? HOLD : '#fff'; g.fillRect(0, floor - (stop ? 4 : 0), w, stop ? 9 : 5);
   if (stop) waiting(g, 'WAITING: ' + stop.words, w / 2, 12, w); else if (demo) waiting(g, 'LISTEN', w / 2, 12, w, LISTEN);
-  const target = new Map((demo ? run.demo : run.notes).filter((n) => waits ? n.group === from : stop ? n.group === stop.group : beat >= n.at - 0.05 && beat < n.at + n.len).map((n) => [n.key, n]));
+  const target = new Map((demo ? run.demo : run.notes).filter((n) => waits ? n.group === from : stop ? n.group === stop.group : beat >= n.at - 0.05 && beat < n.at + n.len).filter((n) => (waits && state.wrong?.length) || seen(run, n, marks, stop) > 0.2).map((n) => [n.key, n]));
   keyboard(g, at, floor + 5, kh, (n) => { const t = target.get(n), down = held.includes(n); return t ? (demo ? { fill: LISTEN } : down ? { fill: '#3ddc84' } : { ring: t.hand === 'L' ? L : R }) : down ? { fill: waits ? '#ffa033' : '#9aa0ad' } : null; });
 }

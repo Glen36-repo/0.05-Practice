@@ -69,6 +69,9 @@ class Mix:
         smaller = not r.wait and not r.partial and r.bpm > 40
         if known and (not smaller or self.dice.random() < 0.6):
             return known
+        a, b = self.app.riff.pick(r.lesson, r.step) if "chords" not in r.step else (1, 1)
+        if not (r.wait or r.partial or r.follow) and b - a + 1 < r.step["bars"] and self.dice.random() < 0.6:
+            return self.app.riff.item(r.lesson, r.options["step"], f"That's where it keeps going wrong in {r.step['title']}. Slow first, then up to speed.")
         return advice
 
     def _known(self, r: Run, why: str) -> dict[str, Any] | None:

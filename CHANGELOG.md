@@ -1,5 +1,9 @@
 # What's new
 
+## 0.5.0
+- **Riff Repeater**, for drums and keyboard: loops the bars you keep missing, up to 4 at a time. It starts at 70% of the speed, goes up 5 bpm each time you get it (10 when it's nearly perfect), and drops back after two bad ones. At full speed it says to put it back together. It's a button while you play and after a go, where every bar shows how often it goes wrong and you can pick your own. It can go on a MIDI button, and Auto uses it too.
+- **Master Mode**, for drums and keyboard: the notes fade out bar by bar as you get them right, and come back where you miss, until you're playing from memory. A step you've already passed keeps going until the notes are gone. The next day they start a little less faded. It's off until you turn it on, while playing or in Set-up.
+
 ## 0.4.0
 - **The full set of lessons:** 58 lessons, songs and warm-ups, up from 10, levels 1 to 6. Drums: slow beats, ride and crash, fills, loud and soft, shuffle, country two-step and train beat, waltz, open hi-hat, ghost notes, fast rock, half time, and six songs. Keyboard: band chords, chords on the beat and in eighths, broken chords, sevenths and blues, five-note fills, then rock, country and dance or rap, and six songs. Passed steps and speeds carry over.
 - **Auto mixes it up:** mostly the next step, now and then another lesson, one from before, a play for fun, or the same thing faster. It reaches for harder ones when it's going well. After 2 minutes on one that isn't coming it gives you something easier, then another try. 5 minutes in all still breaks it into parts, and a part that won't come is left until tomorrow. Turn off Mix it up in Set-up to go straight through in order.

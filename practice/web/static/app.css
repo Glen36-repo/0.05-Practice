@@ -46,3 +46,4 @@ td.New{color:var(--green);font-weight:600}td.Changed{color:var(--yellow);font-we
 dialog{background:var(--panel);color:var(--text);border:1px solid #444856;border-radius:12px;padding:26px;max-width:560px}dialog::backdrop{background:#000a}dialog p{margin:12px 0}
 .hit{animation:hit .35s}@keyframes hit{from{background:var(--green);color:#101114}}
 @media (prefers-reduced-motion:reduce){.hit{animation:none}}
+.bars{gap:6px;margin-top:12px}.bars .bar{min-width:44px;padding:0;height:40px;border-bottom:5px solid var(--bad)}.bars .bar[aria-pressed=true]{outline:2px solid #fff;outline-offset:1px}

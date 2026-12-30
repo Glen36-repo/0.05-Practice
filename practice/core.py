@@ -13,8 +13,10 @@ from typing import Any
 
 from . import music
 from .lessons import Bad, Library
+from .master import Fade
 from .midi import gear
 from .mix import Mix
+from .riff import Riff
 from .score import LEEWAY, ON_MS, Follow, Judge, Note, Plan, alike, headline, plan, report, verdict
 from .settings import History, Store
 from .update import Updater
@@ -35,7 +37,7 @@ ROUNDS = 2  # good runs in a row to pass a step that waits: it has no time to ho
 SOLID_HITS, SOLID_S = 10, 1.5  # a chord is solid after this many, if changes into it are this quick
 LINEUP_BPM, LINEUP_HITS = 80, 16
 REST_S = 10.0  # a stop longer than this isn't practice time
-BUTTONS = ("again", "next", "stop", "hear")  # what a button on a MIDI controller can do
+BUTTONS = ("again", "next", "stop", "hear", "riff")  # what a button on a MIDI controller can do
 MODES = ("time", "follow", "wait")  # keeps time | stops when you stop | no beat at all, only the right notes
 
 
@@ -74,11 +76,16 @@ class Run:
         self.met = self.stuck = False  # because it was held for long enough, or because it's time to break it up
         self.turn = False  # or because something easier will do more good right now
         self.left = False  # Stop was pressed, or nobody's playing: don't start anything by itself
+        self.fade: Fade | None = None  # Master Mode
+        self.memory = False  # it has been passed before, so now it's held with nothing to look at
         self.scored: list[Note] | None = None  # what the result is about, if not all of it
         self.extra = 0
 
     def ms(self, t: float) -> float:
         return (t - (self.t0 or 0)) * 1000
+
+    def verdicts(self) -> dict[int, str]:
+        return {i: v for i, _, v in self.marks}
 
 
 def good_run(rep: dict[str, Any], need: float) -> bool:
@@ -94,12 +101,14 @@ class Practice:
         self.library = Library(folder)
         self.settings = Store(folder / "settings.json", {"roles": {}, "pads": {}, "click_ms": 0.0, "lined_up": False, "claude_edit": True,
                                                          "click": True, "backing": True, "order": {}, "stop_go_drums": False, "stop_go_keys": False,
-                                                         "leeway": "some", "pass_percent": 80, "pass_seconds": 10, "auto_next": True, "mix": True,
+                                                         "leeway": "some", "pass_percent": 80, "pass_seconds": 10, "auto_next": True, "mix": True, "master": False,
                                                          "next_seconds": 10, "buttons": {}})
-        self.progress = Store(folder / "progress.json", {"passed": {}, "good": {}, "bpm": {}, "chords": {}, "pairs": {}, "heard": {}, "back": {}, "aside": {}})
+        self.progress = Store(folder / "progress.json", {"passed": {}, "good": {}, "bpm": {}, "chords": {}, "pairs": {}, "heard": {}, "back": {}, "aside": {},
+                                                         "bars": {}, "fade": {}, "memory": {}})
         self.tries: dict[str, float] = {}  # seconds spent on each step since it was last passed or broken up
         self.parts: list[dict[str, Any]] = []  # a step that's been broken up: what to play, in order
         self.mix = Mix(self)
+        self.riff = Riff(self)
         self.new_ones = 0  # steps passed since an old one came back
         self.history = History(folder / "history.jsonl")
         self.gear = gear(self.hear, self.settings.data["roles"], pretend)
@@ -260,8 +269,10 @@ class Practice:
         rep = report(notes, 0, r.plan.beats, self.on_ms)
         weak = next((x["name"] for x in rep["rows"] if 100 * x["on"] < min(EACH, need) * x["notes"]), "")
         long = min(secs, (last + r.judge.ms) / 1000)
+        held = long >= secs - 0.001 and good_run(rep, need)
+        fading = held and r.memory and r.fade is not None and not r.fade.gone
         return notes, {"percent": rep["percent"], "seconds": long, "of": secs, "need": need, "weak": weak if rep["percent"] >= need else "",
-                       "ok": long >= secs - 0.001 and good_run(rep, need)}
+                       "ok": held and not fading, "fading": fading}
 
     def _long_enough(self, r: Run) -> float:
         """The seconds from Set-up, or once through the pattern when it has a bar that's different, or a fill would never be heard."""
@@ -270,8 +281,13 @@ class Practice:
             secs = max(secs, round(r.step["bars"] * r.plan.beats * 60 / r.bpm))
         return secs
 
+    def _faded(self, r: Run) -> None:
+        if r.fade and r.fade.look(r.verdicts()):
+            self.bump()
+
     def _held_it(self, r: Run) -> None:
         """Good for long enough? Then this bar is the last."""
+        self._faded(r)
         if not r.rolls or r.end is not None:
             return
         notes, w = self._window(r)
@@ -321,13 +337,15 @@ class Practice:
                 r.changes.append((prev, now, t - r.group_at))
         r.group_at, r.wrong = t, []
         r.group += 1
+        self._faded(r)
         if r.group == len(r.groups):
             self._finish(r)
 
     def prepare(self, lesson: str = "", step: int = 0, bpm: float | None = None, bar: int | None = None, only: list[str] | None = None,
-                mode: str | None = None, chords: list[str] | None = None, hear: bool | None = None, part: int | None = None) -> None:
+                mode: str | None = None, chords: list[str] | None = None, hear: bool | None = None, part: int | None = None,
+                to: int | None = None, riff: bool = False) -> None:
         """Get a run ready. The screen starts it with `go`, so the click and the clock agree. `hear` plays it to you first; left out,
-        that's only for a step with a beat you haven't come across yet."""
+        that's only for a step with a beat you haven't come across yet. `riff` goes round some bars, getting faster."""
         with self.lock:
             if mode is not None and mode not in MODES:
                 raise Refused("There is no such way to play.")
@@ -345,6 +363,14 @@ class Practice:
                 if not 0 <= step < len(les["steps"]):
                     raise Refused("There is no such step.")
                 x, instrument = les["steps"][step], les["instrument"]
+            if riff and mode != "follow" and les:
+                if "chords" in x:
+                    raise Refused("Riff Repeater needs a step with bars in it. This one is chord changes.")
+                f = self.riff.prepare(les, step, bpm, bar, to, only)
+                bpm, bar, to, mode = f["bpm"], f["bar"], f["to"], "time"
+                hear = f["new"] if hear is None else hear
+            else:
+                self.riff.now, riff, to = None, False, None
             if "chords" in x:
                 mode = "wait"
             elif mode is None:
@@ -354,9 +380,9 @@ class Practice:
             speed = float(bpm or (self.speed(les, x) if les else x["bpm"]))
             if not 30 <= speed <= 240:
                 raise Refused("The speed has to be from 30 to 240 bpm.")
-            rolls = mode != "wait" and not (les and les["kind"] == "song") and not (x["fun"] and not bar and not only)  # a song has an end
+            rolls = mode != "wait" and not riff and not (les and les["kind"] == "song") and not (x["fun"] and not bar and not only)  # a song has an end
             try:
-                p = plan(x, bar, only, ROLL_S * speed / 60 if rolls else 0)
+                p = plan(x, bar, only, ROLL_S * speed / 60 if rolls else 0, to)
             except ValueError as e:
                 raise Refused(str(e)) from None
             if part is None or not 0 <= part < len(self.parts):
@@ -364,16 +390,20 @@ class Practice:
             self.runs += 1
             r = Run(self.runs, "chords" if "chords" in x else mode, instrument, x["title"], speed, p, self.settings.data["leeway"])
             r.lesson, r.step, r.partial, r.rolls = les, x, bool(bar or only), rolls
-            r.options = {"lesson": lesson, "step": step, "bpm": speed, "bar": bar, "only": only, "mode": mode, "chords": chords, "part": part}
+            r.options = {"lesson": lesson, "step": step, "bpm": speed, "bar": bar, "only": only, "mode": mode, "chords": chords, "part": part,
+                         "to": to, "riff": riff}
             key = f"{lesson}#{x['id']}"
             if hear is None:
                 hear = mode != "wait" and not r.partial and key not in self.progress.data["heard"] and key not in self.progress.data["passed"]
             if hear:
-                bars = max(2, 1 if bar else min(x["bars"], 4 if instrument == "keys" else 2))
+                bars = max(2, (to or bar) - bar + 1 if bar else min(x["bars"], 4 if instrument == "keys" else 2))
                 r.demo = min(p.total, bars * p.beats)
                 if les and not r.partial:
                     self.progress.data["heard"][key] = True
                     self.progress.save()
+            if self.settings.data["master"] and les and not r.partial and "chords" not in x:
+                r.fade = Fade(r, self.progress.data["fade"].get(key), self.today().toordinal(), self.settings.data["pass_percent"])
+                r.memory = rolls and self.is_passed(les, x)
             self.run, self.result = r, None
             self.bump()
 
@@ -568,14 +598,28 @@ class Practice:
                 self._remember(r, rep)
             if rep["on"] + rep["early"] + rep["late"] + rep["extra"] == 0:
                 self.result |= {"next": None, "silent": True}  # a cable, not a player: slowing down won't help
+            elif r.options["riff"]:
+                self.result["next"] = {}  # worked out below, as the loop goes on
             else:
                 self.result["next"] = self._next_part(r) or self._onto(r, rep, r.met if r.rolls else good_run(rep, self.settings.data["pass_percent"]))
+        if r.options.get("riff") and self.result and self.result["next"] is not None and self.riff.now:
+            good, target = good_run(self.result, self.settings.data["pass_percent"]), self.riff.now["target"]
+            self.result["next"], self.result["straight_on"] = self.riff.next(r, self.result["percent"], good)
+            if good and r.bpm >= target and not r.left:
+                self.result["headline"] = "Up to speed"
         if r.stuck and self.result:
             self.result["headline"] = "Let's break this one up"
         elif r.turn and self.result:
             self.result["headline"] = "Let's make it easier for a bit"
         if self.result and r.kind != "lineup":
             self.result["roll"] = bool(self.settings.data["auto_next"] and self.result["next"] and not r.left)
+            self.result["memory"] = bool(r.fade and r.fade.gone and (r.met if r.rolls else not r.left))
+            if self.result["memory"] and r.lesson and r.step:
+                self.progress.data["memory"][f"{r.lesson['id']}#{r.step['id']}"] = time.time()
+                self.progress.save()
+            if r.lesson and r.step and "chords" not in r.step:
+                self.result["pattern"] = self.riff.bars(r.lesson, r.step)
+                self.result["riff"] = list(self.riff.pick(r.lesson, r.step))
         self.run = None
 
     def _about(self, r: Run) -> dict[str, Any]:
@@ -630,11 +674,16 @@ class Practice:
         res["next"] = self._onto(r, res, good_run(res, self.settings.data["pass_percent"]))
 
     def _remember(self, r: Run, rep: dict[str, Any] | None) -> None:
+        self.riff.seen(r)
+        if r.fade and r.lesson and r.step:
+            r.fade.look(r.verdicts())
+            self.progress.data["fade"][f"{r.lesson['id']}#{r.step['id']}"] = r.fade.keep()
         seconds = self._played(r)
         if r.lesson and r.step and not r.partial and r.options["part"] is None and not r.wait:
             key = f"{r.lesson['id']}#{r.step['id']}"
             self.tries[key] = self.tries.get(key, 0.0) + seconds
         if rep is None and seconds < 5:
+            self.progress.save()
             return
         self.history.add({"at": time.time(), "instrument": r.instrument, "seconds": round(min(seconds, 1800), 1),
                           "lesson": r.lesson["id"] if r.lesson else "chords", "step": r.step["id"] if r.step else "", "title": r.title,
@@ -859,6 +908,8 @@ class Practice:
             if r:
                 run = {"id": r.id, "kind": r.kind, "state": r.state, "t0": r.t0, "marks": r.marks[-200:], "marked": len(r.marks),
                        "extra": len(r.judge.extra), "group": r.group, "wrong": r.wrong, "wrong_groups": r.wrong_groups}
+                if r.fade:
+                    run["fade"] = r.fade.level
                 if r.rolls and r.state == "playing":
                     run["window"] = self._window(r)[1] | {"held": r.end is not None}
                 if r.follow:
@@ -870,7 +921,7 @@ class Practice:
                     "run": run, "result": self.result, "held": held, "chord": music.name_chord(held), "pad": self.pad_seen, "learn_pad": self.learn_pad,
                     "press": self.press, "learn_button": self.learn_button, "buttons": self.settings.data["buttons"],
                     "settings": {k: s[k] for k in ("click_ms", "lined_up", "claude_edit", "click", "backing", "stop_go_drums", "stop_go_keys", "leeway",
-                                                  "pass_percent", "pass_seconds", "auto_next", "mix", "next_seconds")},
+                                                  "pass_percent", "pass_seconds", "auto_next", "mix", "master", "next_seconds")},
                     "update": self.updater.view(),
                     "problems": self.library.problems}
 
@@ -895,6 +946,7 @@ class Practice:
                     "threes": st.get("per_beat") == 3 and "drums" in st,
                     "bass": first(r.plan.bass) + r.plan.bass, "beat": first(r.plan.beat) + r.plan.beat, "demo_beats": r.demo,
                     "part": [r.options["part"] + 1, len(self.parts)] if r.options.get("part") is not None else None,
+                    "riff": self.riff.now if r.options.get("riff") else None, "memory": r.memory, "fade": r.fade.level if r.fade else None,
                     "demo": [x | {"i": -1, "group": -1} for x in first(notes)], "notes": notes}
 
     def home(self) -> dict[str, Any]:
@@ -917,7 +969,8 @@ class Practice:
             x = self.library.get(ident)
             row = next(r for r in self.library.every() if r["id"] == ident)
             return {"lesson": {k: v for k, v in x.items() if k != "n"}, "about": row, "progress": [
-                {"title": s["title"], "passed": self.is_passed(x, s), "bpm": self.speed(x, s)} for s in x["steps"]]}
+                {"title": s["title"], "passed": self.is_passed(x, s), "bpm": self.speed(x, s),
+                 "memory": f"{x['id']}#{s['id']}" in self.progress.data["memory"]} for s in x["steps"]]}
 
     def lessons_view(self) -> dict[str, Any]:
         with self.lock:
@@ -989,7 +1042,7 @@ class Practice:
 
     def switch(self, name: str, on: bool) -> None:
         with self.lock:
-            if name not in ("claude_edit", "click", "backing", "stop_go_drums", "stop_go_keys", "auto_next", "mix"):
+            if name not in ("claude_edit", "click", "backing", "stop_go_drums", "stop_go_keys", "auto_next", "mix", "master"):
                 raise Refused("There is no such switch.")
             self.settings.data[name] = on
             self.settings.save()

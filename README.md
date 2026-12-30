@@ -6,6 +6,8 @@ Learn drums and keyboard from scratch, with a MIDI kit and a MIDI keyboard. It s
 - **Hear it first:** new steps are played to you before the count-in.
 - **Auto:** the next thing starts by itself after 10 seconds (Set-up changes it), so you can keep your hands on the sticks. It mixes things up, harder when it's going well and easier when it isn't.
 - **Stuck?** After 5 minutes on a step it's broken into parts, then put back together.
+- **Riff Repeater:** loops the bars you keep missing, slow first, then faster as you get them right.
+- **Master Mode:** the notes fade out as you learn them, until you're playing from memory.
 - **Stop and go:** plays in time, stops when you stop, and carries on when you hit the note it's waiting for. Leeway leaves room for loose timing and swing.
 - **Keyboard:** waits for the right notes, stops and goes, or keeps time. One hand at a time if you like.
 - **Chords:** 26 chords with fingers and inversions, names whatever chord you hold, and times how long each change takes.

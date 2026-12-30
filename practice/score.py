@@ -42,8 +42,8 @@ def _hits(grid: dict[str, str], per_beat: int) -> list[tuple[float, str, str]]:
     return sorted((i / per_beat, pad, c) for pad, line in grid.items() for i, c in enumerate(line) if c != "-")
 
 
-def plan(step: dict[str, Any], bar: int | None = None, only: list[str] | None = None, beats_long: float = 0) -> Plan:
-    """The notes for a whole run. `bar` (from 1) loops one bar, `only` keeps some pads or one hand, `beats_long` repeats it to at least that."""
+def plan(step: dict[str, Any], bar: int | None = None, only: list[str] | None = None, beats_long: float = 0, to: int | None = None) -> Plan:
+    """The notes for a whole run. `bar` (from 1) loops one bar, or up to bar `to`, `only` keeps some pads or one hand, `beats_long` repeats it to at least that."""
     beats, bars, repeat = step["beats"], step["bars"], step["repeat"]
     raw: list[Note] = []
     if "drums" in step:
@@ -61,8 +61,9 @@ def plan(step: dict[str, Any], bar: int | None = None, only: list[str] | None = 
         raw = [n for n in raw if n.key in only or (n.hand and n.hand in only)]
     first, length = 0, bars
     if bar:
-        first, length = max(0, min(bars - 1, bar - 1)), 1
-        repeat = min(64, max(4, repeat * bars // 2))
+        first = max(0, min(bars - 1, bar - 1))
+        length = max(1, min(bars, to or bar) - first)
+        repeat = min(64, max(4, repeat * bars // 2)) if to is None else max(2, 4 // length)
     size, start = length * beats, first * beats
     repeat = max(repeat, math.ceil(beats_long / size))
 
