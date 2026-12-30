@@ -206,7 +206,7 @@ def test_live_it_stops_by_itself_and_carries_on(live):
             live.hear("drums", 38, 90, t)
 
     threading.Thread(target=rest, daemon=True).start()
-    wait(lambda: live.result, 15)
+    wait(lambda: live.result and live.run is None, 15)  # the run goes last, once the result is all there
     # 10 seconds without a stop, to the end of that bar, then on to keeping time
     assert live.result["stops"] == 1 and live.result["roll"] and live.result["next"]["options"]["mode"] == "time"
     assert 20 <= live.result["groups"] <= 26
