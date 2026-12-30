@@ -117,11 +117,13 @@ class Judge:
             for n in self.by_key.get(k, []):
                 d = t - n.at * self.ms
                 early, late = self.window[n.i]
-                if n.got is None and not n.missed and -early <= d <= late and (best is None or abs(d) < abs(best[0])):
+                if (n.got is None or abs(d) < abs(n.got)) and not n.missed and -early <= d <= late and (best is None or abs(d) < abs(best[0])):
                     best = d, n
         if best is None:
             self.extra.append((t, keys[0]))
             return None
+        if best[1].got is not None:  # a stray one came first (a bounce, a tap): this is the real one, and that was extra
+            self.extra.append((best[1].at * self.ms + best[1].got, keys[0]))
         best[1].got, best[1].vel = best[0], vel
         return best[1]
 

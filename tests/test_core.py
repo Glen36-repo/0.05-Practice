@@ -254,3 +254,22 @@ def test_nothing_heard_points_at_the_cable_not_the_speed(app):
     app.go(app.run.id, time.perf_counter() - 20)
     app._finish(app.run)
     assert app.result["silent"] and app.result["next"] is None
+
+
+def test_a_stray_tap_does_not_take_the_place_of_the_real_hit(app):
+    app.prepare(lesson="steady-time", step=2, bpm=65)
+    r, t0 = app.run, time.perf_counter() - 20
+    app.go(r.id, t0)
+    for i in range(24):
+        app.hear("drums", 42, 8, t0 + i * 30 / 65 - 0.13)
+        app.hear("drums", 42, 90, t0 + i * 30 / 65 + 0.01)
+        app.hear("drums", 38, 20, t0 + i * 30 / 65 + 0.02)
+        if r.end is not None:
+            break
+    app._finish(r)
+    assert app.result["percent"] == 100 and app.result["passed"] and set(app.result["strays"]) == {"Hi-hat", "Snare"}
+    assert app.recent()[-1]["strays"]
+
+
+def test_after_a_step_comes_the_one_after_it(app):
+    assert run(app, lesson="first-rock-beat", step=2)["next"]["options"]["step"] == 3

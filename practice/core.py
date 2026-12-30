@@ -397,6 +397,12 @@ class Practice:
                 r.scored, r.extra = r.plan.notes, len(r.judge.extra)
             rep = report(r.scored, r.extra, r.plan.beats, self.on_ms)
             held = r.end is not None and good_run(rep, self.settings.data["pass_percent"])
+            strays: dict[str, int] = {}
+            for t, key in r.judge.extra:
+                if r.extra == len(r.judge.extra) or r.scored and t >= r.scored[0].at * r.judge.ms:
+                    name = key if isinstance(key, str) else music.SHARP[key % 12]
+                    strays[name] = strays.get(name, 0) + 1
+            rep["strays"] = dict(sorted(strays.items(), key=lambda x: -x[1]))
             self.result = {"kind": "time", **rep, "headline": headline(rep), **self._about(r), "roll": held}
             if rep["on"] + rep["early"] + rep["late"]:
                 self._remember(r, rep)
@@ -466,7 +472,7 @@ class Practice:
                           "bpm": round(r.bpm), "kind": r.kind, "partial": r.partial, "finished": rep is not None}
                          | ({k: rep[k] for k in ("percent", "error", "total", "on", "early", "late", "missed", "extra")}
                             | {"trouble": [t["text"] for t in rep["trouble"]], "pairs": [[a, b, round(s, 2)] for a, b, s in r.changes]} if rep else {})
-                         | ({"stops": rep["stops"]} if rep and r.follow else {}))
+                         | ({"stops": rep["stops"]} if rep and r.follow else {}) | ({"strays": rep["strays"]} if rep and rep.get("strays") else {}))
         if rep is not None and r.lesson and r.step and not r.partial and not r.follow:  # only keeping time passes a step that has a beat
             key, p, step = f"{r.lesson['id']}#{r.step['id']}", self.progress.data, r.step
             good = good_run(rep, self.settings.data["pass_percent"]) and (r.wait or r.bpm >= step["bpm"]) and (not r.rolls or r.end is not None)
@@ -515,7 +521,7 @@ class Practice:
             up = min(r.step["bpm"], round(r.bpm) + 10)
             return {"title": f"The same again at {up:g} bpm", "why": "You've got it slower. Bring it up.", "options": {**r.options, "bpm": up}}
         if self.is_passed(r.lesson, r.step):
-            for j in range(len(steps)):
+            for j in [*range(i + 1, len(steps)), *range(i)]:
                 if not self.is_passed(r.lesson, steps[j]):
                     return {"title": steps[j]["title"], "why": "You've got this step. Here's the next one.", "options": {"lesson": r.lesson["id"], "step": j}}
             new = self.current(r.instrument)

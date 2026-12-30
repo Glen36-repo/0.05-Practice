@@ -3,7 +3,7 @@ import { chordSound, Player, wake } from './sound.js';
 import { chordKeys, falling, lanes, range } from './stage.js';
 
 const main = $('#main');
-let S = null, stop = null, view = 'today', arg = null, player = null, run = null, marks = new Map(), shown = null, token = 0, live = null, msgTimer = 0;
+let S = null, stop = null, seen = 0, view = 'today', arg = null, player = null, run = null, marks = new Map(), shown = null, token = 0, live = null, msgTimer = 0;
 const PCKEYS = { f: ['drums', 36], j: ['drums', 38], k: ['drums', 42], a: ['keys', 60], w: ['keys', 61], s: ['keys', 62], e: ['keys', 63], d: ['keys', 64], r: ['keys', 65], t: ['keys', 66], g: ['keys', 67], y: ['keys', 68], h: ['keys', 69], u: ['keys', 70], l: ['keys', 72] };
 
 function say(t) { const m = $('#msg'); m.hidden = !t; put(m, t ?? ''); clearTimeout(msgTimer); if (t) msgTimer = setTimeout(() => { m.hidden = true; }, 9000); }
@@ -32,7 +32,7 @@ async function play(options) {
   await begin();
 }
 async function begin() {
-  run = await get('run'); marks = new Map(); shown = null; stop = null;
+  run = await get('run'); marks = new Map(); shown = null; stop = null; seen = 0;
   if (run.instrument === 'keys' && run.kind !== 'lineup') run.range = range(run.notes.map((n) => n.key));
   const p = player = new Player(run, S.settings);
   view = 'playing'; mark(run.kind === 'lineup' ? 'setup' : run.options.chords ? 'chords' : run.instrument); say(); token++;
@@ -80,7 +80,8 @@ function flip(name, e) { quiet(act('switch', { name, on: !S.settings[name] }).th
 function home() { const v = run?.kind === 'lineup' ? 'setup' : run?.options.chords ? 'chords' : run?.instrument ?? 'today'; show(v); }
 function during() {
   const r = S.run; if (!r || !run || r.id !== run.id) return;
-  for (const m of r.marked > marks.size ? r.marks.slice(marks.size - r.marked) : []) marks.set(m[0], m);
+  for (const m of r.marked > seen ? r.marks.slice(seen - r.marked) : []) marks.set(m[0], m);
+  seen = r.marked;
   if (r.window) meter(r.window);
   if (run.kind === 'follow') {
     const name = (k) => typeof k === 'string' ? k : SHARP[k % 12], held = r.held !== null;
@@ -128,7 +129,7 @@ function resultScreen(r) {
   const cls = (x) => x.avg === null ? 'missed' : Math.abs(x.avg) <= 15 ? 'on-t' : x.avg < 0 ? 'early' : 'late';
   const words = (x) => x.avg === null ? 'Not heard' : Math.abs(x.avg) <= 15 ? 'On time' : `${x.avg < 0 ? 'Early' : 'Late'}, about ${Math.abs(Math.round(x.avg))} ms`;
   const col = (d) => Math.abs(d) <= r.on_ms ? 'var(--green)' : d < 0 ? 'var(--blue)' : 'var(--orange)';
-  return [head(`${r.lesson_title}: ${r.title}, ${r.bpm} bpm, ${r.bars} bar${r.bars > 1 ? 's' : ''}${r.extra ? `, ${r.extra} extra hit${r.extra > 1 ? 's' : ''}` : ''}`), passed, crooked,
+  return [head(`${r.lesson_title}: ${r.title}, ${r.bpm} bpm, ${r.bars} bar${r.bars > 1 ? 's' : ''}${r.extra ? `, ${r.extra} extra hit${r.extra > 1 ? 's' : ''} (${Object.entries(r.strays).map(([k, n]) => `${k} ${n}`).join(', ')})` : ''}`), passed, crooked,
     h('div', { class: 'big' }, big(r.on, `on time (${r.percent}%)`, 'on-t'), big(r.early, 'early', 'early'), big(r.late, 'late', 'late'), big(r.missed, 'missed', 'missed')),
     h('div', { class: 'cols' }, h('div', { class: 'panel', style: 'flex:2 1 520px' }, h('h3', { style: 'margin-bottom:10px' }, 'When each one landed'), r.rows.map((x) => h('div', { class: 'strip' }, h('b', {}, x.name), h('div', { class: 'track', style: `--edge:${50 - r.on_ms / 1.5}%`, role: 'img', 'aria-label': words(x) }, x.dots.map((d) => h('i', { style: `left:${Math.max(1, Math.min(99, 50 + d / 1.5))}%;background:${col(d)}` }))), h('span', { class: cls(x) }, words(x)))), h('p', { class: 'dim row between', style: 'font-size:14px;margin:6px 166px 0 120px' }, h('span', {}, 'Early 75 ms'), h('span', {}, 'On the click'), h('span', {}, 'Late 75 ms')), r.trouble.length > 1 && h('ul', {}, r.trouble.map((t) => h('li', {}, t.text)))),
       r.even && h('div', { class: 'panel', style: 'flex:1 1 320px' }, h('h3', {}, `How even the ${r.even.pad.toLowerCase()} was`), h('p', { class: 'dim' }, 'Taller is harder.'), h('div', { class: 'even', role: 'img', 'aria-label': r.even.text }, r.even.bars.map((b) => h('i', { class: b.weak ? 'weak' : '', style: `height:${b.vel / 1.27}%`, title: b.at }))), h('p', { style: 'margin-top:12px' }, r.even.text))), nxt];
