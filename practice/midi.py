@@ -20,6 +20,15 @@ LOOK_EVERY_S = 2.0
 Hear = Callable[[str, int, int, float], None]  # role, note, strength (0 = let go), time.perf_counter() seconds
 
 
+def control(status: int, a: int, b: int) -> tuple[str, int] | None:
+    """A message a button could send, as a name that stays the same ("cc 20 ch 1"), and its value. None for anything else."""
+    kind = {0x80: "note", 0x90: "note", 0xB0: "cc", 0xC0: "program"}.get(status & 0xF0)
+    if kind is None:
+        return None
+    value = 127 if kind == "program" else 0 if status & 0xF0 == 0x80 else b
+    return f"{kind} {a} ch {(status & 0x0F) + 1}", value
+
+
 def guess(name: str) -> str:
     """drums, keys or off, from the name the gear gives itself."""
     if re.search(r"\bTD-?\d|V-?Drums|\bVAD", name, re.I):
@@ -54,6 +63,7 @@ class Gear:
         self.names: list[str] = []
         self.failed: dict[str, str] = {}
         self.on_change: Callable[[], None] = lambda: None
+        self.on_control: Callable[[str, str, int], None] = lambda role, what, value: None
 
     def role(self, name: str) -> str:
         return self.roles.get(name) or guess(name)
@@ -163,6 +173,12 @@ class WinMidi(Gear):
                     hear(self.role(name), note, vel if status == 0x90 else 0, clock(stamp, now))
                 except Exception:
                     log.exception("a note")
+            said = control(data & 0xFF, note, vel)
+            if said:
+                try:
+                    self.on_control(self.role(name), *said)
+                except Exception:
+                    log.exception("a button")
 
         proc, h = self.proc(message), ctypes.c_void_p()
         err = self.mm.midiInOpen(ctypes.byref(h), i, proc, 0, 0x30000)  # CALLBACK_FUNCTION

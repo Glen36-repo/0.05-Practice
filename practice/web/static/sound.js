@@ -3,7 +3,7 @@
 import { get } from './common.js';
 
 let ctx = null, offset = null, best = 1e9;
-export async function wake() { ctx ??= new AudioContext({ latencyHint: 'interactive' }); await ctx.resume(); }
+export async function wake() { ctx ??= new AudioContext({ latencyHint: 'interactive' }); const ok = await Promise.race([ctx.resume().then(() => true), sleep(1500)]); if (!ok) throw new Error('Click anywhere in this window once, so Windows lets it make sound. Then press it again.'); }
 
 // app clock (s) = performance.now() / 1000 + offset. The quickest there-and-back is the truest.
 async function sync(times) {

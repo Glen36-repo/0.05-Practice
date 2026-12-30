@@ -29,6 +29,7 @@ ROUNDS = 2  # good runs in a row to pass a step that waits: it has no time to ho
 SOLID_HITS, SOLID_S = 10, 1.5  # a chord is solid after this many, if changes into it are this quick
 LINEUP_BPM, LINEUP_HITS = 80, 16
 REST_S = 10.0  # a stop longer than this isn't practice time
+BUTTONS = ("again", "next", "stop")  # what a button on a MIDI controller can do
 MODES = ("time", "follow", "wait")  # keeps time | stops when you stop | no beat at all, only the right notes
 
 
@@ -83,11 +84,16 @@ class Practice:
         self.library = Library(folder)
         self.settings = Store(folder / "settings.json", {"roles": {}, "pads": {}, "click_ms": 0.0, "lined_up": False, "claude_edit": True,
                                                          "click": True, "backing": True, "order": {}, "stop_go_drums": False, "stop_go_keys": False,
-                                                         "leeway": "some", "pass_percent": 80, "pass_seconds": 10})
+                                                         "leeway": "some", "pass_percent": 80, "pass_seconds": 10, "buttons": {}})
         self.progress = Store(folder / "progress.json", {"passed": {}, "good": {}, "bpm": {}, "chords": {}, "pairs": {}})
         self.history = History(folder / "history.jsonl")
         self.gear = gear(self.hear, self.settings.data["roles"], pretend)
         self.gear.on_change = self._gear_changed
+        self.gear.on_control = self.control
+        self.learn_button: str | None = None
+        self.press: dict[str, Any] = {"n": 0, "do": ""}  # the last button pressed: the screen acts on it
+        self.value: dict[str, tuple[int, float]] = {}
+        self.finished = -9.0
         self.run: Run | None = None
         self.result: dict[str, Any] | None = None
         self.runs = 0
@@ -130,6 +136,46 @@ class Practice:
                     self._drum(note, vel, t)
             elif role == "keys":
                 self._key(note, vel, t)
+            self.bump()
+
+    def control(self, role: str, what: str, value: int) -> None:
+        """A message that a button could have sent, from any gear in use."""
+        if role == "off" or role == "drums" and what.startswith("cc "):  # the hi-hat pedal never stops talking
+            return
+        with self.lock:
+            now = time.perf_counter()
+            was, at = self.value.get(what, (0, -9.0))
+            self.value[what] = value, now
+            # some send 127 then 0, some only ever 127
+            if not value or (what.startswith("cc ") and value < 64) or (was and now - at < 0.25):
+                return
+            buttons: dict[str, str] = self.settings.data["buttons"]
+            if self.learn_button:
+                for k in [k for k, v in buttons.items() if v == what]:
+                    del buttons[k]
+                buttons[self.learn_button], self.learn_button = what, None
+                self.settings.save()
+                self.bump()
+                return
+            do = next((k for k, v in buttons.items() if v == what), None)
+            if not do:
+                return
+            if role != "buttons" and (self.run or now - self.finished < 1):
+                return  # a pad or a key only counts between goes, or playing it would set it off
+            self.press = {"n": self.press["n"] + 1, "do": do}
+            self.bump()
+
+    def set_learn_button(self, name: str | None) -> None:
+        with self.lock:
+            if name is not None and name not in BUTTONS:
+                raise Refused("There is no such button.")
+            self.learn_button = name
+            self.bump()
+
+    def forget_button(self, name: str) -> None:
+        with self.lock:
+            self.settings.data["buttons"].pop(name, None)
+            self.settings.save()
             self.bump()
 
     def pad(self, note: int) -> str:
@@ -356,11 +402,12 @@ class Practice:
                     if r.follow.hold(now - self.settings.data["click_ms"]):
                         r.held_at = time.perf_counter()
                         self.bump()
-                    if not r.follow.done and not (r.end is not None and (r.follow.held or now >= r.end)):
+                    if r.end is not None and (r.follow.held or now >= r.end):
+                        self._finish(r)
+                        self.bump()
                         continue
-                    self._finish(r)
-                    self.bump()
-                    continue
+                    if not r.follow.done:
+                        continue
                 elif r.kind != "lineup":
                     gone = r.judge.sweep(now - self.settings.data["click_ms"] - 60)  # 60: a hit still on its way here
                     if gone:
@@ -381,7 +428,7 @@ class Practice:
     # ---- after playing
 
     def _finish(self, r: Run) -> None:
-        r.state = "done"
+        r.state, self.finished = "done", time.perf_counter()
         if r.kind == "lineup":
             self._lined_up(r)
         elif r.wait:
@@ -630,6 +677,7 @@ class Practice:
             held = sorted(self.held)
             return {"rev": self.rev, "pretend": self.pretend, "gear": self.gear.view(), "has": {k: self.gear.has(k) for k in ("drums", "keys")},
                     "run": run, "result": self.result, "held": held, "chord": music.name_chord(held), "pad": self.pad_seen, "learn_pad": self.learn_pad,
+                    "press": self.press, "learn_button": self.learn_button, "buttons": self.settings.data["buttons"],
                     "settings": {k: s[k] for k in ("click_ms", "lined_up", "claude_edit", "click", "backing", "stop_go_drums", "stop_go_keys", "leeway",
                                                   "pass_percent", "pass_seconds")},
                     "update": self.updater.view(),
@@ -720,8 +768,8 @@ class Practice:
 
     def set_role(self, name: str, role: str) -> None:
         with self.lock:
-            if role not in ("drums", "keys", "off"):
-                raise Refused("A piece of gear is drums, keyboard or not used.")
+            if role not in ("drums", "keys", "buttons", "off"):
+                raise Refused("A piece of gear is drums, keyboard, buttons or not used.")
             self.settings.data["roles"][name] = role
             self.settings.save()
         self.gear.again()

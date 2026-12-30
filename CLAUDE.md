@@ -21,5 +21,6 @@ A practice app for someone who plays bass and is new to drums (Roland TD-17) and
 - The screen starts the click, then says when beat 0 is (`go`). The app never guesses it.
 - Stop and go (`score.Follow`): the app decides when to stop and moves `t0` when the note is played; the screen follows (`sound.js` `follow`), throwing away sounds already lined up. A hit is judged by when it happened, so one still on its way isn't a stop. It never passes a step or changes its speed.
 - Steps with a beat roll (`Run.rolls`, 5 minutes at most) until `_window` is good: the percent and seconds from Set-up, and 60% on every pad or hand, or a late snare hides behind the hi-hat.
+- Buttons: `core.control` turns a press into `press`, and the screen does it (`BUTTON` in `app.js`), as only the screen can start the click. A pad or key counts only between goes; gear set to Buttons counts any time.
 - MCP: only `ToolError` text reaches Claude; any other exception is hidden from it.
 - A step's id carries its passed mark and speed. Keep it when changing a lesson.

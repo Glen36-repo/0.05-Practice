@@ -7,6 +7,7 @@
 - The left edge of each box is now the moment to hit, like notes in a MIDI editor. Before, it was the middle, so playing by eye came out early.
 - A line on every beat, and a yellow one at the start of each bar.
 - A bounce or stray tap just before the real hit no longer takes its place, which made hits look early. Extra hits are listed by pad.
+- Play it again, Next and Stop can be on a MIDI controller: Set-up learns any note, controller or program change. A spare pad works too, between goes.
 - When no kit or keyboard is plugged in, or nothing is heard, it says so instead of telling you to slow down.
 - A result says when the click hasn't been lined up.
 
