@@ -10,7 +10,7 @@ import pytest
 from practice.core import Practice, Refused
 from practice.midi import Clock, gear, guess
 
-NOTE = {"Kick": 36, "Snare": 38, "Hi-hat": 42, "Tom 1": 48, "Tom 2": 45, "Tom 3": 43, "Crash 1": 49}
+NOTE = {"Kick": 36, "Snare": 38, "Hi-hat": 42, "Tom 1": 48, "Tom 2": 45, "Tom 3": 43, "Crash 1": 49, "Ride": 51, "Open hi-hat": 46}
 
 
 def run(app, off=None, skip=(), bars=8, **options):
@@ -38,7 +38,7 @@ def run(app, off=None, skip=(), bars=8, **options):
             app.hear(r.instrument, NOTE[n.key] if r.instrument == "drums" else n.key, 90, t)
             if r.instrument == "keys":
                 app.hear("keys", n.key, 0, t)
-    if r.end is None:
+    if r.end is None and r.rolls:
         app.end()
     else:
         app._finish(r)

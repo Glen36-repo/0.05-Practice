@@ -21,6 +21,7 @@ def app(tmp_path: Path) -> Practice:
     """Joined up, with the pretend gear, but with no clock running: tests say when each hit was."""
     a = Practice(tmp_path, pretend=True)
     a.gear.start()
+    a.settings.data["mix"] = False  # or what's next would be a roll of the dice. test_mix.py turns it on
     return a
 
 

@@ -102,22 +102,22 @@ def test_count_in_hits_are_free_and_way_early_ones_are_extra():
     assert f.extra == 1
 
 
-def run_follow(app, late=(), **options):
+def run_follow(app, late=(), beats=16, **options):
     """Through the app with made-up times. `late`: beats where the player stops for 3 s."""
     app.last_hit.clear()
     app.prepare(mode="follow", **options)
     r = app.run
-    app.go(r.id, time.perf_counter() - 25)
+    app.go(r.id, time.perf_counter() - 60)
     f = r.follow
     for g, at in zip(f.groups, f.at, strict=True):
-        if r.end is not None or at >= 16 * f.ms:
+        if r.end is not None or r.rolls and at >= beats * f.ms:
             break
         for n in g:
             t = r.t0 + (at + app.settings.data["click_ms"]) / 1000 + (3 if n.at in late else 0)
             if n.at in late:
                 f.hold(at + 2000)
             app.hear(r.instrument, NOTE[n.key] if r.instrument == "drums" else n.key, 90, t)
-    if r.end is None:
+    if r.end is None and r.rolls:
         app.end()
     else:
         app._finish(r)
@@ -148,7 +148,7 @@ def test_every_step_with_a_beat_can_be_played_this_way(app):
     for row in app.library.every():
         for i, s in enumerate(app.library.get(row["id"])["steps"]):
             if "chords" not in s:
-                r = run_follow(app, lesson=row["id"], step=i)
+                r = run_follow(app, beats=40, lesson=row["id"], step=i)
                 assert r["percent"] == 100 and r["extra"] == 0, (row["id"], i, r)
 
 

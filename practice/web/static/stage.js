@@ -28,7 +28,7 @@ export function lanes(c, run, marks, beat, stop) {
   for (let b = Math.max(-run.count_in, first); b < last; b++) {
     const in_bar = ((b % run.beats) + run.beats) % run.beats;
     g.fillStyle = in_bar === 0 ? BAR : BEAT; g.fillRect(X(b) - 1, top, 2, hh - top);
-    text(g, in_bar + 1, X(b), 31, 23, b < 0 && b >= run.demo_beats - run.count_in ? '#ffd23a' : '#fff', 'center'); if (near < 1) text(g, '&', X(b + 0.5), 30, 17, '#b4b8c2', 'center', 400);
+    text(g, in_bar + 1, X(b), 31, 23, b < 0 && b >= run.demo_beats - run.count_in ? '#ffd23a' : '#fff', 'center'); if (near < 1) for (const [t, at] of run.threes ? [['&', 1 / 3], ['a', 2 / 3]] : [['&', 0.5]]) text(g, t, X(b + at), 30, 17, '#b4b8c2', 'center', 400);
   }
   pads.forEach((p, i) => {
     const y = top + rh * (i + 0.5); g.fillStyle = '#2a2c34'; g.fillRect(0, top + rh * i, w, 1);

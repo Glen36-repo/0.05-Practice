@@ -1,5 +1,12 @@
 # What's new
 
+## 0.4.0
+- **The full set of lessons:** 58 lessons, songs and warm-ups, up from 10, levels 1 to 6. Drums: slow beats, ride and crash, fills, loud and soft, shuffle, country two-step and train beat, waltz, open hi-hat, ghost notes, fast rock, half time, and six songs. Keyboard: band chords, chords on the beat and in eighths, broken chords, sevenths and blues, five-note fills, then rock, country and dance or rap, and six songs. Passed steps and speeds carry over.
+- **Auto mixes it up:** mostly the next step, now and then another lesson, one from before, a play for fun, or the same thing faster. It reaches for harder ones when it's going well. After 2 minutes on one that isn't coming it gives you something easier, then another try. 5 minutes in all still breaks it into parts, and a part that won't come is left until tomorrow. Turn off Mix it up in Set-up to go straight through in order.
+- A pattern with a fill has to be held once right through before it passes. Before, 10 seconds of the beat was enough.
+- Play for fun steps and songs play right to the end. Stop part way shows how it went.
+- Beats in threes are counted 1 & a.
+
 ## 0.3.0
 - **Hear it first:** a step you haven't come across yet is played to you, on the screen and out loud, before the count-in. Hear it plays any step again, and can go on a MIDI button.
 - **Stuck on one?** After 5 minutes on a step without passing it, it's broken into parts: the pad, hand or bar that goes wrong most, then more of it, then all of it slower, then the whole thing again. Each part starts by itself once you've got the one before.

@@ -93,6 +93,16 @@ def plan(step: dict[str, Any], bar: int | None = None, only: list[str] | None = 
     return out
 
 
+def alike(step: dict[str, Any]) -> bool:
+    """Every bar of the pattern is the same."""
+    beats, bars = step["beats"], step["bars"]
+    if "drums" in step:
+        size = step["per_beat"] * beats
+        return all(line == line[:size] * bars for line in step["drums"].values())
+    seen = [{(round(e["at"] - b * beats, 3), e["notes"]) for e in step.get("keys", []) if b * beats <= e["at"] < (b + 1) * beats} for b in range(bars)]
+    return all(x == seen[0] for x in seen)
+
+
 class Judge:
     """Matches hits to notes as they come in. Times are ms from beat 0."""
 
