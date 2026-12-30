@@ -3,7 +3,7 @@ import { chordSound, Player, wake } from './sound.js';
 import { chordKeys, falling, lanes, range } from './stage.js';
 
 const main = $('#main');
-let S = null, view = 'today', arg = null, player = null, run = null, marks = new Map(), shown = null, token = 0, live = null, msgTimer = 0;
+let S = null, stop = null, view = 'today', arg = null, player = null, run = null, marks = new Map(), shown = null, token = 0, live = null, msgTimer = 0;
 const PCKEYS = { f: ['drums', 36], j: ['drums', 38], k: ['drums', 42], a: ['keys', 60], w: ['keys', 61], s: ['keys', 62], e: ['keys', 63], d: ['keys', 64], r: ['keys', 65], t: ['keys', 66], g: ['keys', 67], y: ['keys', 68], h: ['keys', 69], u: ['keys', 70], l: ['keys', 72] };
 
 function say(t) { const m = $('#msg'); m.hidden = !t; put(m, t ?? ''); clearTimeout(msgTimer); if (t) msgTimer = setTimeout(() => { m.hidden = true; }, 9000); }
@@ -32,11 +32,12 @@ async function play(options) {
   await begin();
 }
 async function begin() {
-  run = await get('run'); marks = new Map(); shown = null;
+  run = await get('run'); marks = new Map(); shown = null; stop = null;
   if (run.instrument === 'keys' && run.kind !== 'lineup') run.range = range(run.notes.map((n) => n.key));
   const p = player = new Player(run, S.settings);
   view = 'playing'; mark(run.kind === 'lineup' ? 'setup' : run.options.chords ? 'chords' : run.instrument); say(); token++;
   main.className = 'play'; main.replaceChildren(...(run.kind === 'lineup' ? lineupScreen() : playScreen())); window.scrollTo(0, 0);
+  if (!S.has[run.instrument] && !S.pretend) say(NOGEAR[run.instrument]);
   requestAnimationFrame(frame);
   try { await p.start((t0) => act('go', { run: run.id, t0 })); } catch { if (player === p) { player = null; await quiet(act('stop')); show('today'); } }
 }
@@ -45,24 +46,29 @@ function frame() {
   if (!player || !run) return;
   const b = player.beat();
   if (run.kind === 'lineup') { put($('#count'), b < 0 ? (b < -run.count_in ? 'Get ready' : 'Count in: ' + (Math.floor(b) + run.count_in + 1)) : `Hit ${Math.min(16, Math.floor(b) + 1)} of 16`); return requestAnimationFrame(frame); }
-  if (run.instrument === 'drums') lanes(canvas, run, marks, b); else falling(canvas, run, marks, b, S.held, S.run ?? { group: 0 });
-  if (run.kind === 'time') put($('#where'), b < 0 ? 'Count in' : `Bar ${Math.min(run.total / run.beats, Math.floor(b / run.beats) + 1)} of ${run.total / run.beats}`);
+  if (run.instrument === 'drums') lanes(canvas, run, marks, b, stop); else falling(canvas, run, marks, b, S.held, S.run ?? { group: 0 }, stop);
+  if (run.kind === 'time' || run.kind === 'follow') put($('#where'), b < 0 ? 'Count in' : `Bar ${Math.min(run.total / run.beats, Math.floor(b / run.beats) + 1)} of ${run.total / run.beats}`);
   requestAnimationFrame(frame);
 }
 function playScreen() {
-  const o = run.options, timed = run.kind === 'time', again = (more) => play({ ...o, ...more });
+  const o = run.options, follows = run.kind === 'follow', timed = run.kind === 'time' || follows, again = (more) => play({ ...o, ...more });
   canvas = h('canvas', { role: 'img', 'aria-label': 'What to play, moving towards the line' });
   const count = (id, cls, word) => h('span', { class: cls }, h('b', { id }, '0'), word);
   const pads = run.pads.length > 1 && run.pads;
   const pick = (label, value, choices, change) => h('label', {}, label + ' ', h('select', { onchange: (e) => change(e.target.value) }, choices.map(([v, t]) => h('option', { value: v, selected: String(v) === String(value) }, t))));
+  const way = (on) => act('switch', { name: 'stop_go_' + run.instrument, on }).then(() => again({ mode: on ? 'follow' : 'time' })).catch(() => {});
   const speed = (d) => again({ bpm: Math.max(30, Math.min(240, run.bpm + d)) });
   return [
     h('div', { class: 'row between' }, h('div', {}, h('h2', { style: 'font-size:28px' }, run.title), h('p', { class: 'dim' }, run.lesson_title + (run.steps > 1 ? `, step ${o.step + 1} of ${run.steps}` : '') + (o.only ? `, ${o.only.map((x) => ({ L: 'left hand', R: 'right hand' }[x] ?? x)).join(' and ')} only` : ''))), h('b', { id: 'where', style: 'font-size:20px' })),
     h('div', { id: 'stage' }, canvas),
-    h('div', { class: 'cols' }, h('p', { class: 'say', id: 'say', 'aria-live': timed ? 'off' : 'polite' }, run.tip), timed && h('div', { class: 'panel counts', style: 'padding:12px 22px' }, count('n-on', 'on-t', 'on time'), count('n-early', 'early', 'early'), count('n-late', 'late', 'late'), count('n-missed', 'missed', 'missed'))),
+    h('div', { class: 'cols' }, h('p', { class: 'say', id: 'say', 'aria-live': timed ? 'off' : 'polite' }, run.tip), timed && h('div', { class: 'panel counts', style: 'padding:12px 22px' }, follows ? [count('n-row', 'on-t', 'in a row'), count('n-stops', 'late', 'stops')] : [count('n-on', 'on-t', 'on time'), count('n-early', 'early', 'early'), count('n-late', 'late', 'late'), count('n-missed', 'missed', 'missed')])),
     h('footer', {}, btn('Stop', () => home(), { class: 'stop' }), btn('Restart', () => again({})),
       timed && [btn('\u2212', () => speed(-5), { 'aria-label': 'Slower' }), h('b', { style: 'min-width:92px;text-align:center;font-size:20px' }, `${Math.round(run.bpm)} bpm`), btn('+', () => speed(5), { 'aria-label': 'Faster' })],
-      run.instrument === 'keys' && run.kind !== 'chords' && h('span', { class: 'row', role: 'group', 'aria-label': 'Timing' }, btn('Wait for me', () => again({ wait: true }), { 'aria-pressed': String(!timed) }), btn('Keep time', () => again({ wait: false }), { 'aria-pressed': String(timed)})),
+      run.kind !== 'chords' && h('span', { class: 'row', role: 'group', 'aria-label': 'Timing' },
+        run.instrument === 'keys' && btn('Wait for me', () => again({ mode: 'wait' }), { 'aria-pressed': String(!timed), title: 'No beat. Take as long as you like on each note.' }),
+        btn('Stop and go', () => way(true), { 'aria-pressed': String(follows), title: 'Plays in time, stops when you stop, carries on when you hit it.' }),
+        btn('Keep time', () => way(false), { 'aria-pressed': String(timed && !follows), title: 'The click never waits.' })),
+      follows && pick('Leeway', S.settings.leeway, [['little', 'A little'], ['some', 'Some'], ['lots', 'Lots']], (v) => act('leeway', { how: v }).then(() => again({})).catch(() => {})),
       run.bars > 1 && !o.chords && pick('Bar', o.bar ?? '', [['', 'All'], ...Array.from({ length: Math.min(run.bars, 32) }, (_, i) => [i + 1, `Loop ${i + 1}`])], (v) => again({ bar: v ? +v : null })),
       pads && pick('Pads', o.only?.length === 1 ? o.only[0] : '', [['', 'All'], ...pads.map((p) => [p, `${p} only`])], (v) => again({ only: v ? [v] : null })),
       run.instrument === 'keys' && !o.chords && pick('Hands', o.only?.[0] ?? '', [['', 'Both'], ['L', 'Left'], ['R', 'Right']], (v) => again({ only: v ? [v] : null })),
@@ -75,7 +81,14 @@ function home() { const v = run?.kind === 'lineup' ? 'setup' : run?.options.chor
 function during() {
   const r = S.run; if (!r || !run || r.id !== run.id) return;
   for (const m of r.marks.slice(marks.size)) marks.set(m[0], m);
-  if (run.kind === 'time') { const n = { on: 0, early: 0, late: 0, missed: 0 }; for (const m of marks.values()) n[m[2]]++; for (const k in n) put($('#n-' + k), n[k]); } else if (run.kind !== 'lineup') {
+  if (run.kind === 'follow') {
+    const name = (k) => typeof k === 'string' ? k : SHARP[k % 12], held = r.held !== null;
+    player.follow(r.held, r.t0);
+    stop = held ? { group: r.group, want: r.want, words: r.want.map(name).join(' + ') } : null;
+    put($('#n-row'), r.row); put($('#n-stops'), r.stops);
+    const them = r.want.map(name).join(', ').replace(/, ([^,]*)$/, ' and $1');
+    put($('#say'), !held ? run.tip : r.wrong.length ? `That was ${name(r.wrong.at(-1))}. Play ${them} to carry on.` : `Play ${them} to carry on.`);
+  } else if (run.kind === 'time') { const n = { on: 0, early: 0, late: 0, missed: 0 }; for (const m of marks.values()) n[m[2]]++; for (const k in n) put($('#n-' + k), n[k]); } else if (run.kind !== 'lineup') {
     const want = run.notes.filter((n) => n.group === r.group), need = want.filter((n) => !S.held.includes(n.key)), groups = run.notes.at(-1).group + 1;
     put($('#where'), `${Math.min(r.group + 1, groups)} of ${groups}`);
     if (!want.length) return;
@@ -91,11 +104,15 @@ function resultScreen(r) {
   const nxt = r.next && h('div', { class: 'panel row between', style: 'border-color:var(--yellow)' }, h('div', {}, h('h3', {}, 'Next: ' + r.next.title), h('p', { class: 'dim' }, r.next.why)), h('div', { class: 'row' }, btn('Play it again', () => play({ ...r.options })), btn('Do this next', () => play(r.next.options), { class: 'go' })));
   const big = (v, t, c) => h('div', { class: 'panel' }, h('b', { class: c }, v), t), passed = r.passed && h('p', { class: 'say' }, h('b', { class: 'on-t' }, 'Step passed. '), 'Two good ones in a row.');
   const head = (sub) => h('div', {}, h('h2', {}, r.headline), h('p', { class: 'dim', style: 'margin-top:6px' }, sub));
+  if (r.silent) return [head(`${r.lesson_title}: ${r.title}`), h('div', { class: 'panel', style: 'border-color:var(--yellow)' }, h('h3', {}, S.has[r.instrument] ? `The ${kit[r.instrument].toLowerCase()} ${r.instrument === 'drums' ? 'are' : 'is'} plugged in, but nothing came through` : `This PC can\u2019t find your ${r.instrument === 'drums' ? 'kit' : 'keyboard'}`), h('p', { style: 'margin:10px 0 16px' }, S.has[r.instrument] ? 'Open Set-up and hit a pad or a key. Something should flash or show there.' : CABLE), h('div', { class: 'row' }, btn('Go to Set-up', () => show('setup'), { class: 'go' }), btn('Play it again', () => play({ ...r.options }))))];
+  if (r.kind === 'follow') return [head(`${r.lesson_title}: ${r.title}, ${r.bpm} bpm, ${r.bars} bars, stop and go${r.extra ? `, ${r.extra} extra hit${r.extra > 1 ? 's' : ''}` : ''}`), h('div', { class: 'big' }, big(`${r.clean} of ${r.groups}`, 'without a stop', 'on-t'), big(r.stops, r.stops === 1 ? 'stop' : 'stops', r.stops ? 'late' : 'on-t'), big(r.best, 'most in a row', '')),
+    r.trouble.length > 0 && h('div', { class: 'panel' }, h('h3', {}, 'Where it stopped'), h('ul', { style: 'margin:10px 0 0' }, r.trouble.map((t) => h('li', {}, t.text)))), nxt];
+  const crooked = !S.settings.lined_up && h('div', { class: 'panel row between', style: 'border-color:var(--yellow)' }, h('p', {}, h('b', {}, 'The click isn\u2019t lined up yet, '), 'so early and late could be wrong. It takes 15 seconds.'), btn('Go to Set-up', () => show('setup')));
   if (r.kind !== 'time') return [head(`${r.lesson_title}: ${r.title}`), passed, h('div', { class: 'big' }, big(`${r.clean} of ${r.groups}`, 'right first time', 'on-t'), big(`${r.seconds} s`, 'all up', '')), r.pairs.length > 0 && h('div', { class: 'panel' }, h('h3', { style: 'margin-bottom:10px' }, 'How fast you changed'), r.pairs.map(pair)), nxt];
   const cls = (x) => x.avg === null ? 'missed' : Math.abs(x.avg) <= 15 ? 'on-t' : x.avg < 0 ? 'early' : 'late';
   const words = (x) => x.avg === null ? 'Not heard' : Math.abs(x.avg) <= 15 ? 'On time' : `${x.avg < 0 ? 'Early' : 'Late'}, about ${Math.abs(Math.round(x.avg))} ms`;
   const col = (d) => Math.abs(d) <= 40 ? 'var(--green)' : d < 0 ? 'var(--blue)' : 'var(--orange)';
-  return [head(`${r.lesson_title}: ${r.title}, ${r.bpm} bpm, ${r.bars} bars${r.extra ? `, ${r.extra} extra hit${r.extra > 1 ? 's' : ''}` : ''}`), passed,
+  return [head(`${r.lesson_title}: ${r.title}, ${r.bpm} bpm, ${r.bars} bars${r.extra ? `, ${r.extra} extra hit${r.extra > 1 ? 's' : ''}` : ''}`), passed, crooked,
     h('div', { class: 'big' }, big(r.on, `on time (${r.percent}%)`, 'on-t'), big(r.early, 'early', 'early'), big(r.late, 'late', 'late'), big(r.missed, 'missed', 'missed')),
     h('div', { class: 'cols' }, h('div', { class: 'panel', style: 'flex:2 1 520px' }, h('h3', { style: 'margin-bottom:10px' }, 'When each one landed'), r.rows.map((x) => h('div', { class: 'strip' }, h('b', {}, x.name), h('div', { class: 'track', role: 'img', 'aria-label': words(x) }, x.dots.map((d) => h('i', { style: `left:${Math.max(1, Math.min(99, 50 + d / 1.5))}%;background:${col(d)}` }))), h('span', { class: cls(x) }, words(x)))), h('p', { class: 'dim row between', style: 'font-size:14px;margin:6px 166px 0 120px' }, h('span', {}, 'Early 75 ms'), h('span', {}, 'On the click'), h('span', {}, 'Late 75 ms')), r.trouble.length > 1 && h('ul', {}, r.trouble.map((t) => h('li', {}, t.text)))),
       r.even && h('div', { class: 'panel', style: 'flex:1 1 320px' }, h('h3', {}, `How even the ${r.even.pad.toLowerCase()} was`), h('p', { class: 'dim' }, 'Taller is harder.'), h('div', { class: 'even', role: 'img', 'aria-label': r.even.text }, r.even.bars.map((b) => h('i', { class: b.weak ? 'weak' : '', style: `height:${b.vel / 1.27}%`, title: b.at }))), h('p', { style: 'margin-top:12px' }, r.even.text))), nxt];
@@ -103,7 +120,9 @@ function resultScreen(r) {
 const pair = (p) => h('div', { class: 'pair' }, h('b', {}, `${p.from} to ${p.to}`), h('i', { style: `--w:${Math.min(100, p.s / 4 * 100)}%;--pc:${p.s <= 1.5 ? 'var(--green)' : 'var(--orange)'}` }), h('span', { class: p.s <= 1.5 ? 'on-t' : 'late' }, `${p.s.toFixed(1)} s`));
 
 // ---- the screens
-const plug = (i) => !S.has[i] && !S.pretend && h('p', { class: 'dim' }, i === 'drums' ? 'No kit found. Plug it in, or try the F, J and K keys for kick, snare and hi-hat.' : 'No keyboard found. Plug it in, or try the A to L keys for C to C.');
+const NOGEAR = { drums: 'No kit found. Plug it in, or try the F, J and K keys for kick, snare and hi-hat.', keys: 'No keyboard found. Plug it in, or try the A to L keys for C to C.' };
+const CABLE = 'Check it\u2019s on, and that its USB cable goes straight into this PC. Some USB cables only charge, so try another one.';
+const plug = (i) => !S.has[i] && !S.pretend && h('p', { class: 'dim' }, NOGEAR[i]);
 const VIEWS = {
   async today() {
     const d = await get('home'), card = (i, t) => h('section', { class: 'panel today', style: `--c:var(--${i})` }, h('div', { class: 'row between' }, h('span', { class: 'c' }, kit[i]), h('span', { class: 'dim' }, `Level ${t.level} of 6`)), h('div', { class: 'bars', 'aria-hidden': 'true' }, [1, 2, 3, 4, 5, 6].map((n) => h('i', { class: n <= t.level ? 'on' : '' }))), h('div', {}, h('h3', {}, t.title), h('p', { style: 'margin-top:8px' }, t.why)),
@@ -160,7 +179,7 @@ const VIEWS = {
       put(last, S.pad ? `${S.pad.pad || 'Not a pad this app knows'}, strength ${S.pad.vel}` : 'Hit any pad.');
       if (S.pad && S.pad.n !== n) { n = S.pad.n; const b = [...box.children].find((x) => x.dataset.pad === S.pad.pad); if (b) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } }
     };
-    return [h('h2', {}, 'Set-up'), h('div', { class: 'cols' }, h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h3', {}, 'What\u2019s plugged in'), btn('Look again', () => quiet(act('look')))), list, h('p', { class: 'dim', style: 'margin-top:10px' }, 'If it says another program is using it, close that program first.')),
+    return [h('h2', {}, 'Set-up'), h('div', { class: 'cols' }, h('section', { class: 'panel' }, h('div', { class: 'row between' }, h('h3', {}, 'What\u2019s plugged in'), btn('Look again', () => quiet(act('look')))), list, h('p', { class: 'dim', style: 'margin-top:10px' }, 'Kit or keyboard not there? ' + CABLE + ' If it says another program is using it, close that program first.')),
       h('section', { class: 'panel' }, h('h3', {}, 'Line up the click'), h('p', { style: 'margin:8px 0 14px' }, 'Hit the snare, or any key, on every click: 4 to count in, then 16. This works out how late the click reaches you.'), h('p', { class: 'dim', style: 'margin-bottom:14px' }, S.settings.lined_up ? `Lined up: ${Math.round(S.settings.click_ms)} ms is taken off. Do it again if you change speakers or headphones.` : 'Not lined up yet.'), h('div', { class: 'row' }, btn('With the drums', () => lineup('drums'), { class: 'drums' }), btn('With the keyboard', () => lineup('keys'), { class: 'keys' })))),
     h('section', { class: 'panel' }, h('h3', {}, 'Pads'), h('p', { style: 'margin:8px 0 14px' }, 'Hit each pad: its button should flash. If the wrong one flashes, press the right button here, then hit the pad.'), last, h('div', { style: 'height:12px' }), box, learn, h('div', { class: 'row', style: 'margin-top:12px' }, btn('Back to the TD-17\u2019s own pads', () => quiet(act('forget_pads')))))];
   },

@@ -47,24 +47,38 @@ export async function chordSound(notes) { await wake(); notes.forEach((n, i) => 
 
 // Plays one run. `beat()` is where the music is now, as heard.
 export class Player {
-  constructor(run, { click = true, backing = true } = {}) { this.run = run; this.spb = 60 / run.bpm; this.click = click; this.backing = backing; this.dead = false; }
+  constructor(run, { click = true, backing = true } = {}) { this.run = run; this.spb = 60 / run.bpm; this.click = click; this.backing = backing; this.dead = false; this.held = null; }
   async start(go) {
     await wake();
     const s = []; await sync(6);
     for (let i = 0; i < 9; i++) { s.push(gap()); await sleep(25); }
     if (this.dead) return;
     this.gap = median(s);
-    this.out = ctx.createGain(); this.out.connect(ctx.destination);
     this.t0 = ctx.currentTime + 0.35 + this.run.count_in * this.spb;
-    this.todo = [];
-    if (this.run.kind === 'time' || this.run.kind === 'lineup') {
-      for (let b = -this.run.count_in; b < this.run.total; b++) if (this.click || b < 0) this.todo.push([b, 'click', ((b % this.run.beats) + this.run.beats) % this.run.beats === 0]);
-      if (this.backing) { for (const n of this.run.bass) this.todo.push([n.at, 'bass', n]); for (const n of this.run.beat) this.todo.push([n.at, 'drum', n.pad]); }
-      this.todo.sort((a, b) => a[0] - b[0]);
-      this.feed(); this.timer = setInterval(() => this.feed(), 100);
+    const all = this.all = [];
+    if (this.run.kind === 'time' || this.run.kind === 'follow' || this.run.kind === 'lineup') {
+      for (let b = -this.run.count_in; b < this.run.total; b++) if (this.click || b < 0) all.push([b, 'click', ((b % this.run.beats) + this.run.beats) % this.run.beats === 0]);
+      if (this.backing) { for (const n of this.run.bass) all.push([n.at, 'bass', n]); for (const n of this.run.beat) all.push([n.at, 'drum', n.pad]); }
+      all.sort((a, b) => a[0] - b[0]);
     }
-    await go(appTime(this.t0 * 1000 + this.gap));
+    this.sound(all);
+    this.app0 = appTime(this.t0 * 1000 + this.gap);
+    await go(this.app0);
   }
+  sound(todo) { this.hush(); this.out = ctx.createGain(); this.out.connect(ctx.destination); this.todo = todo.slice(); this.feed(); this.timer = setInterval(() => this.feed(), 100); }
+  // sounds are lined up over a second ahead, so stopping has to throw those away
+  hush() { clearInterval(this.timer); const o = this.out; if (!o) return; this.out = null; o.gain.setTargetAtTime(0, ctx.currentTime, 0.006); setTimeout(() => o.disconnect(), 60); }
+  // Stop and go: the app says when the music stops (held = the beat it waits at) and, once that's played, when beat 0 now is.
+  follow(held, t0) {
+    if (this.app0 === undefined || this.dead || t0 === null) return;
+    if (held !== null) { if (this.held === null) { this.from = this.beat(); this.held = held; this.heldSince = performance.now(); this.hush(); } return; }
+    if (this.held === null && t0 === this.app0) return;
+    const same = t0 === this.app0, at = this.held !== null && !same ? this.held : ((performance.now() - this.gap) / 1000 - this.ctxTime(t0)) / this.spb;
+    this.held = null; this.app0 = t0; this.t0 = this.ctxTime(t0);
+    const ringing = this.all.filter(([b, what, n]) => what === 'bass' && b <= at + 1e-6 && b + n.len > at + 0.05).map(([b, what, n]) => [at, what, { ...n, len: b + n.len - at }]);
+    this.sound([...ringing, ...this.all.filter(([b]) => b > at + 1e-6)]);
+  }
+  ctxTime(t0) { return ((t0 - offset) * 1000 - this.gap) / 1000; }
   feed() {
     while (this.todo.length && this.t0 + this.todo[0][0] * this.spb < ctx.currentTime + 1.2) {
       const [at, what, x] = this.todo.shift(), t = Math.max(ctx.currentTime, this.t0 + at * this.spb);
@@ -72,6 +86,9 @@ export class Player {
       else if (what === 'bass') tone(t, hz(x.note), x.len * this.spb, { vol: 0.32 }, this.out); else drum(t, x, this.out);
     }
   }
-  beat() { return this.t0 === undefined ? -this.run.count_in - 1 : ((performance.now() - this.gap) / 1000 - this.t0) / this.spb; }
+  beat() {
+    if (this.held !== null) { const k = Math.min(1, (performance.now() - this.heldSince) / 120); return this.from + (this.held - this.from) * k; } // eases back to the note it waits at
+    return this.t0 === undefined ? -this.run.count_in - 1 : ((performance.now() - this.gap) / 1000 - this.t0) / this.spb;
+  }
   stop() { this.dead = true; clearInterval(this.timer); this.out?.disconnect(); }
 }

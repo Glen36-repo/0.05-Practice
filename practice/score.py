@@ -131,6 +131,104 @@ class Judge:
         return gone
 
 
+# How late a hit can be before the music stops for it: this much of the way to the next note, and never more than so many ms.
+# Swung eighths land a third of the way to the next one (heavy swing, over half), so "some" lets swing through.
+LEEWAY = {"little": (0.3, 120.0), "some": (0.5, 200.0), "lots": (0.65, 350.0)}
+SAME_MS = 150.0  # after a stop, the other pads of that beat may land this much after the one it waited for
+
+
+class Follow:
+    """Stop and go: the music stops at a note that isn't played, and carries on from there when it is.
+
+    Notes are taken in order, so a late hit is never mistaken for an early next one. Times are ms from beat 0, and
+    after a stop beat 0 has to move: `hit` says by how much."""
+
+    def __init__(self, notes: list[Note], bpm: float, leeway: str = "some") -> None:
+        self.ms = 60000 / bpm
+        self.groups: list[list[Note]] = []
+        for n in notes:
+            if n.group == len(self.groups):
+                self.groups.append([])
+            self.groups[n.group].append(n)
+        part, most = LEEWAY[leeway]
+        at = [g[0].at * self.ms for g in self.groups]
+        gaps = [min(most, part * (b - a)) for a, b in zip(at, at[1:], strict=False)]
+        self.late = [*gaps, most]
+        ahead = most * 1.5  # rushing it is still playing it: stopping for a note that was just played makes no sense
+        self.early = [ahead, *[min(ahead, max(part, 0.5) * (b - a)) for a, b in zip(at, at[1:], strict=False)]]
+        self.at = at
+        self.g = 0
+        self.held = False
+        self.stopped: list[list[Note]] = []  # for each stop, the notes it waited for
+        self.row = self.best = 0  # beats in a row without a stop
+        self.extra = 0
+        self.wrong: list[str | int] = []
+        self.after = -1e9
+
+    @property
+    def done(self) -> bool:
+        return self.g == len(self.groups)
+
+    def want(self) -> list[Note]:
+        return [] if self.done else [n for n in self.groups[self.g] if n.got is None]
+
+    def hold(self, t: float) -> bool:
+        """True when the music has to stop now."""
+        if self.held or self.done or t <= self.at[self.g] + self.late[self.g]:
+            return False
+        self.held, self.wrong = True, []
+        return True
+
+    def hit(self, keys: list[str | int], t: float, vel: int) -> tuple[list[Note], float]:
+        """The notes this finished off (all that are played together, once they're all in), and how far beat 0 moves."""
+        if self.done:
+            self.extra += 1
+            return [], 0.0
+        off = t - self.at[self.g]
+        if off < -self.early[self.g]:
+            last = self.groups[self.g - 1] if self.g else []
+            if self.g and not (t < self.after and any(n.key in keys for n in last)):
+                self.extra += 1  # before the first note it's only the count-in
+            return [], 0.0
+        note = next((n for n in self.want() if n.key in keys), None)
+        if note is None:
+            if any(n.key in keys for n in self.groups[self.g]) and self.held:
+                return [], 0.0  # playing the whole beat again to get going
+            if not self.held:
+                self.extra += 1
+            elif keys[0] not in self.wrong:
+                self.wrong.append(keys[0])
+            return [], 0.0
+        note.got, note.vel = off, vel
+        if self.want():
+            return [], 0.0
+        group, late = self.groups[self.g], self.late[self.g]
+        waited = [n for n in group if n.got is not None and n.got > late]
+        move = 0.0
+        if waited:
+            self.stopped.append(waited)
+            self.row, move = 0, off
+            self.after = self.at[self.g] + SAME_MS
+        else:  # in time after all: the hit was on its way when the music stopped
+            self.row += 1
+            self.best = max(self.best, self.row)
+        self.g, self.held, self.wrong = self.g + 1, False, []
+        return group, move
+
+    def report(self, beats: int) -> dict[str, Any]:
+        n, stops = len(self.groups), len(self.stopped)
+        places: dict[tuple[str, float], int] = {}
+        for group in self.stopped:
+            for lane, at in {(_lane(x), round(x.at % beats, 3)) for x in group}:
+                places[lane, at] = places.get((lane, at), 0) + 1
+        worst = sorted(places.items(), key=lambda x: (-x[1], x[0][1]))[:3]
+        times = {1: "once", 2: "twice"}
+        trouble = [{"lane": lane, "kind": "stop", "text": f"{lane} on {beat_name(at, beats)} stopped you {times.get(k, f'{k} times')}"} for (lane, at), k in worst]
+        head = "Right through without stopping" if not stops else f"{stops} stop{'s' if stops > 1 else ''}. {trouble[0]['text']}"
+        return {"groups": n, "clean": n - stops, "percent": round(100 * (n - stops) / n), "stops": stops, "best": self.best, "extra": self.extra,
+                "trouble": trouble, "headline": head}
+
+
 def verdict(ms: float) -> str:
     return "early" if ms < -ON_MS else "late" if ms > ON_MS else "on"
 

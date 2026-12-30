@@ -49,7 +49,7 @@ def actions(app: Practice) -> dict[str, Any]:
         return "Claude" if b.get("by") == "Claude" else "you"
 
     return {
-        "prepare": lambda b: app.prepare(**{k: b[k] for k in ("lesson", "step", "bpm", "bar", "only", "wait", "chords") if k in b}),
+        "prepare": lambda b: app.prepare(**{k: b[k] for k in ("lesson", "step", "bpm", "bar", "only", "mode", "chords") if k in b}),
         "lineup": lambda b: app.lineup(str(b["instrument"])),
         "go": lambda b: app.go(int(b["run"]), float(b["t0"])),
         "stop": lambda b: app.stop(),
@@ -58,6 +58,7 @@ def actions(app: Practice) -> dict[str, Any]:
         "look": lambda b: app.gear.again(),
         "learn_pad": lambda b: app.set_learn(b["pad"]),
         "forget_pads": lambda b: app.forget_pads(),
+        "leeway": lambda b: app.set_leeway(str(b["how"])),
         "switch": lambda b: app.switch(str(b["name"]), bool(b["on"])),
         "save_lesson": lambda b: app.save_lesson(b["lesson"], by(b), str(b.get("why", ""))),
         "undo_lesson": lambda b: app.undo_lesson(str(b["id"]), by(b)),

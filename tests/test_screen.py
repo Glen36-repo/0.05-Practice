@@ -73,3 +73,65 @@ def test_stop_and_chord_help(screen, live):
     for k in (60, 64, 67):
         live.hear("keys", k, 80, time.perf_counter())
     screen.wait_for_selector("text=Yes. That's C major.")
+
+
+SPY = """() => {
+  window.clicks = []; const make = AudioContext.prototype.createOscillator;
+  AudioContext.prototype.createOscillator = function () {
+    const o = make.call(this), start = o.start.bind(o);
+    o.start = (t) => { window.clicks.push(t); start(t); };
+    return o;
+  };
+}"""
+
+
+def test_stop_and_go_on_the_screen(screen, live):
+    screen.evaluate(SPY)
+    screen.click("#nav button[data-id=drums]")
+    screen.click("[aria-label='Play Snare on every beat']")
+    screen.wait_for_selector("#stage canvas")
+    screen.click("text=Stop and go")
+    wait(lambda: live.run and live.run.kind == "follow" and live.run.state == "playing", 15)
+    r = live.run
+    screen.wait_for_selector("text=Play Snare to carry on.", timeout=15000)  # nobody played 1
+    before = r.t0
+    screen.wait_for_timeout(700)
+    first = screen.evaluate("window.clicks")
+    screen.wait_for_timeout(400)
+    assert screen.evaluate("window.clicks") == first, "nothing new is lined up while it waits"
+    live.hear("drums", 38, 90, time.perf_counter())
+    moved = r.t0 - before
+    screen.wait_for_selector("text=Listen to the click")
+    wait(lambda: len(screen.evaluate("window.clicks")) > len(first))
+    assert moved > 1
+    # the click for 2 is one beat after that hit: where it was first put, plus how far beat 0 moved
+    spb = 60 / r.bpm
+    grid = first[-1]
+    late = [(t - grid - moved) / spb for t in screen.evaluate("window.clicks")[len(first):]]
+    assert all(abs(x - round(x)) < 0.01 for x in late), late
+    drummer_rest(live, r)
+    screen.wait_for_selector("text=without a stop", timeout=40000)
+    assert live.result["stops"] == 1 and live.settings.data["stop_go_drums"]
+    screen.click("#nav button[data-id=drums]")
+
+
+def drummer_rest(app, r):
+    def go():
+        for n in r.plan.notes[1:]:
+            t = r.t0 + n.at * 60 / r.bpm
+            time.sleep(max(0, t - time.perf_counter()))
+            app.hear("drums", NOTE[n.key], 90, t)
+
+    threading.Thread(target=go, daemon=True).start()
+
+
+def test_no_kit_is_said_plainly(screen, live):
+    live.pretend = False
+    live.gear.names = ["Some other box"]
+    live.bump()
+    screen.click("#nav button[data-id=drums]")
+    screen.click("[aria-label='Play Snare on every beat']")
+    screen.wait_for_selector("text=No kit found. Plug it in")
+    wait(lambda: live.run and live.run.state == "playing", 15)
+    live.run.t0 -= 60
+    screen.wait_for_selector("text=This PC can’t find your kit")

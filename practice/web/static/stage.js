@@ -1,7 +1,7 @@
 // Draws what to play: lanes for drums, falling notes for keys.
 import { BLACK, COLOUR, SHARP } from './common.js';
 
-const MARK = { on: '#3ddc84', early: '#6db3ff', late: '#ffa033', missed: '#ff6b6b', wrong: '#ffa033' }, WORD = { early: 'EARLY', late: 'LATE', missed: 'MISSED' };
+const MARK = { on: '#3ddc84', early: '#6db3ff', late: '#ffa033', missed: '#ff6b6b', wrong: '#ffa033', waited: '#ffa033' }, WORD = { waited: 'WAITED', early: 'EARLY', late: 'LATE', missed: 'MISSED' };
 const FONT = "Inter,'Segoe UI',system-ui,sans-serif", L = '#ffa033', R = '#b394ff';
 const ORDER = ['Crash 1', 'Crash 2', 'Ride', 'Open hi-hat', 'Hi-hat', 'Tom 1', 'Tom 2', 'Snare', 'Tom 3', 'Kick', 'Hi-hat pedal', 'Aux'];
 
@@ -13,14 +13,18 @@ function begin(c) {
 }
 const text = (g, t, x, y, size, col, align = 'left', weight = 700) => { g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = col; g.textAlign = align; g.fillText(t, x, y); };
 
-export function lanes(c, run, marks, beat) {
+const HOLD = '#ffd23a';
+// Stop and go has stopped: say what for, big enough to read from the stool.
+function waiting(g, words, x, y, w) { g.font = `800 28px ${FONT}`; const t = `WAITING: ${words}`, tw = Math.min(w, g.measureText(t).width + 36); g.beginPath(); g.roundRect(x - tw / 2, y, tw, 42, 8); g.fillStyle = HOLD; g.fill(); g.font = `800 28px ${FONT}`; g.fillStyle = '#101114'; g.textAlign = 'center'; g.fillText(t, x, y + 31, w - 20); }
+
+export function lanes(c, run, marks, beat, stop) {
   const [g, w, hh] = begin(c), pads = ORDER.filter((p) => run.notes.some((n) => n.key === p));
   const top = 46, side = 128, now = side + (w - side) * 0.2, rh = (hh - top) / pads.length, near = Math.min(...run.notes.slice(1).map((n, i) => n.at - run.notes[i].at).filter((d) => d > 0), 1);
   const bw = Math.max(110, Math.min(190, 64 / near)), size = Math.min(58, rh * 0.62, bw * near * 0.86), X = (at) => now + (at - beat) * bw;
   const first = Math.floor(beat - (now - side) / bw) - 1, last = Math.min(run.total, beat + (w - now) / bw + 1);
   for (let b = Math.max(-run.count_in, first); b < last; b++) {
     const in_bar = ((b % run.beats) + run.beats) % run.beats;
-    if (in_bar === 0) { g.fillStyle = '#4a4e5a'; g.fillRect(X(b) - bw * Math.min(near, 0.5) / 2, top, 2, hh - top); }
+    g.fillStyle = in_bar === 0 ? '#5c6170' : '#282a32'; g.fillRect(X(b) - 1, top, 2, hh - top);
     text(g, in_bar + 1, X(b), 31, 23, b < 0 ? '#ffd23a' : '#fff', 'center'); if (near < 1) text(g, '&', X(b + 0.5), 30, 17, '#b4b8c2', 'center', 400);
   }
   pads.forEach((p, i) => {
@@ -28,14 +32,17 @@ export function lanes(c, run, marks, beat) {
     for (const n of run.notes) {
       if (n.key !== p || n.at < first || n.at > last) continue;
       const m = marks.get(n.i), x = X(n.at), s = size * (n.mark === 'g' ? 0.6 : n.mark === 'X' ? 1.12 : 1), col = m ? MARK[m[2]] : COLOUR[p] ?? '#d8dde8';
-      g.beginPath(); if (/hat|Crash|Ride/.test(p)) g.arc(x, y, s / 2, 0, 7); else g.roundRect(x - s / 2, y - s / 2, s, s, s * 0.2);
+      // the left edge is the moment to hit, like notes in a MIDI editor; cymbals are round on the right
+      g.beginPath(); g.roundRect(x, y - s / 2, s, s, /hat|Crash|Ride/.test(p) ? [4, s / 2, s / 2, 4] : [4, s * 0.2, s * 0.2, 4]);
       if (m) { g.lineWidth = 4; g.strokeStyle = col; g.stroke(); if (m[2] === 'on') { g.globalAlpha = 0.28; g.fillStyle = col; g.fill(); g.globalAlpha = 1; } } else { g.fillStyle = col; g.fill(); if (n.mark === 'X') { g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); } }
-      if (m && WORD[m[2]]) text(g, WORD[m[2]], x, y + s / 2 + 15, 12, col, 'center');
+      if (stop && n.group === stop.group && stop.want.includes(n.key)) { g.beginPath(); g.roundRect(x - 7, y - s / 2 - 7, s + 14, s + 14, s * 0.25); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke(); }
+      if (m && WORD[m[2]]) text(g, WORD[m[2]], x, y + s / 2 + 15, 12, col);
     }
     g.fillStyle = '#17181d'; g.fillRect(0, top + rh * i + 1, side, rh - 1); text(g, p, 18, y + 7, 19, COLOUR[p] ?? '#d8dde8');
   });
   g.fillStyle = '#17181d'; g.fillRect(0, 0, side, top); text(g, 'Count', 18, 30, 16, '#b4b8c2', 'left', 500);
-  g.fillStyle = '#fff'; g.fillRect(now - 2, top, 4, hh - top);
+  g.fillStyle = stop ? HOLD : '#fff'; g.fillRect(now - (stop ? 4 : 2), top, stop ? 8 : 4, hh - top);
+  if (stop) waiting(g, stop.words, side + (w - side) / 2, 2, w - side);
 }
 
 // White keys side by side; each black key sits over the join.
@@ -75,8 +82,8 @@ export function chordKeys(c, chord, held, hide) {
   });
 }
 
-export function falling(c, run, marks, beat, held, state) {
-  const [g, w, hh] = begin(c), at = layout(run.range, w), kh = Math.min(190, hh * 0.34), floor = hh - kh - 5, waits = run.kind !== 'time';
+export function falling(c, run, marks, beat, held, state, stop) {
+  const [g, w, hh] = begin(c), at = layout(run.range, w), kh = Math.min(190, hh * 0.34), floor = hh - kh - 5, waits = run.kind !== 'time' && run.kind !== 'follow';
   const row = 84, bh = waits ? row : Math.max(56, Math.min(110, floor / 5));
   const from = waits ? state.group : 0;
   const Y = (n) => waits ? floor - (n.group - from) * row - 10 : floor - (n.at - beat) * bh;
@@ -90,7 +97,8 @@ export function falling(c, run, marks, beat, held, state) {
     if (m && WORD[m[2]] && !waits && y > floor - 30 && y < floor + 50) text(g, WORD[m[2]], x + kw / 2, floor - 34, 12, MARK[m[2]], 'center');
     if (n.label && n.group !== label && y < floor + 10 && y > 24) { label = n.group; text(g, n.label, 16, y - 14, 25, waits ? (n.group === from ? '#fff' : '#b4b8c2') : '#fff'); }
   }
-  g.fillStyle = '#fff'; g.fillRect(0, floor, w, 5);
-  const target = new Map(run.notes.filter((n) => waits ? n.group === from : beat >= n.at - 0.05 && beat < n.at + n.len).map((n) => [n.key, n]));
+  g.fillStyle = stop ? HOLD : '#fff'; g.fillRect(0, floor - (stop ? 4 : 0), w, stop ? 9 : 5);
+  if (stop) waiting(g, stop.words, w / 2, 12, w);
+  const target = new Map(run.notes.filter((n) => waits ? n.group === from : stop ? n.group === stop.group : beat >= n.at - 0.05 && beat < n.at + n.len).map((n) => [n.key, n]));
   keyboard(g, at, floor + 5, kh, (n) => { const t = target.get(n), down = held.includes(n); return t ? (down ? { fill: '#3ddc84' } : { ring: t.hand === 'L' ? L : R }) : down ? { fill: waits ? '#ffa033' : '#9aa0ad' } : null; });
 }

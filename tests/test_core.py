@@ -202,3 +202,10 @@ def test_windows_midi_looks_without_trouble(caplog):
     time.sleep(0.3)
     g.stop()
     assert isinstance(g.view(), list) and "looking for MIDI" not in caplog.text
+
+
+def test_nothing_heard_points_at_the_cable_not_the_speed(app):
+    app.prepare(lesson="steady-time")
+    app.go(app.run.id, time.perf_counter() - 20)
+    app._finish(app.run)
+    assert app.result["silent"] and app.result["next"] is None

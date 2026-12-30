@@ -54,7 +54,7 @@ def build(port: int = DEFAULT_PORT) -> Any:
     @mcp.tool()
     def get_practice(days: float = 14, limit: int = 100) -> dict[str, Any]:
         """Every run in the last `days`, oldest first: lesson, step, bpm, percent on time, average ms off the click, what kept going
-        wrong, chord-change times. `at` is seconds since 1970. Also today's plan."""
+        wrong, chord-change times. Kind `follow` is stop and go: `stops` is how often the music had to wait, and percent is notes without a stop. `at` is seconds since 1970. Also today's plan."""
         return {"today": get("home"), "runs": get("history", days=days, limit=limit)}
 
     @mcp.tool()

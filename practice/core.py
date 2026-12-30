@@ -14,7 +14,7 @@ from typing import Any
 from . import music
 from .lessons import Bad, Library
 from .midi import gear
-from .score import Judge, Note, Plan, headline, plan, report, verdict
+from .score import LEEWAY, Follow, Judge, Note, Plan, headline, plan, report, verdict
 from .settings import History, Store
 from .update import Updater
 
@@ -25,6 +25,8 @@ EACH = 60  # and no pad or hand under this, or a snare that's always late would 
 ROUNDS = 2  # good runs in a row to pass a step
 SOLID_HITS, SOLID_S = 10, 1.5  # a chord is solid after this many, if changes into it are this quick
 LINEUP_BPM, LINEUP_HITS = 80, 16
+REST_S = 10.0  # a stop longer than this isn't practice time
+MODES = ("time", "follow", "wait")  # keeps time | stops when you stop | no beat at all, only the right notes
 
 
 class Refused(Exception):
@@ -32,7 +34,7 @@ class Refused(Exception):
 
 
 class Run:
-    def __init__(self, ident: int, kind: str, instrument: str, title: str, bpm: float, p: Plan) -> None:
+    def __init__(self, ident: int, kind: str, instrument: str, title: str, bpm: float, p: Plan, leeway: str = "some") -> None:
         self.id, self.kind, self.instrument, self.title, self.bpm, self.plan = ident, kind, instrument, title, bpm, p
         self.lesson: dict[str, Any] | None = None
         self.step: dict[str, Any] | None = None
@@ -42,6 +44,8 @@ class Run:
         self.state = "ready"  # ready | playing | done | stopped
         self.judge = Judge(p.notes, bpm)
         self.marks: list[list[Any]] = []  # [note, ms or None, verdict]
+        self.follow = Follow(p.notes, bpm, leeway) if kind == "follow" else None
+        self.held_at, self.rested = 0.0, 0.0
         self.wait = kind in ("wait", "chords")
         self.group, self.group_at, self.began = 0, 0.0, 0.0
         self.groups: list[list[Note]] = []
@@ -70,7 +74,8 @@ class Practice:
         self.rev = 0
         self.library = Library(folder)
         self.settings = Store(folder / "settings.json", {"roles": {}, "pads": {}, "click_ms": 0.0, "lined_up": False, "claude_edit": True,
-                                                         "click": True, "backing": True, "order": {}})
+                                                         "click": True, "backing": True, "order": {}, "stop_go_drums": False, "stop_go_keys": False,
+                                                         "leeway": "some"})
         self.progress = Store(folder / "progress.json", {"passed": {}, "good": {}, "bpm": {}, "chords": {}, "pairs": {}})
         self.history = History(folder / "history.jsonl")
         self.gear = gear(self.hear, self.settings.data["roles"], pretend)
@@ -144,7 +149,20 @@ class Practice:
             return  # closing the hi-hat with your foot isn't a mistake
         self._timed(r, keys, t, vel)
 
+    def _followed(self, r: Run, f: Follow, keys: list[str | int], t: float, vel: int) -> None:
+        was, stops = f.held, len(f.stopped)
+        notes, move = f.hit(keys, r.ms(t) - self.settings.data["click_ms"], vel)
+        if not notes:
+            return
+        late = {n.i for n in f.stopped[-1]} if len(f.stopped) > stops else set()
+        r.marks += [[n.i, None if n.i in late else round(n.got or 0), "waited" if n.i in late else "on"] for n in notes]
+        r.t0 = (r.t0 or 0) + move / 1000  # the beat it stopped at is now
+        if was:
+            r.rested += max(0.0, time.perf_counter() - r.held_at - REST_S)
+
     def _timed(self, r: Run, keys: list[str | int], t: float, vel: int) -> None:
+        if r.follow:
+            return self._followed(r, r.follow, keys, t, vel)
         ms = r.ms(t) - self.settings.data["click_ms"]
         if ms < -200:
             return  # the count-in
@@ -195,9 +213,11 @@ class Practice:
             self._finish(r)
 
     def prepare(self, lesson: str = "", step: int = 0, bpm: float | None = None, bar: int | None = None, only: list[str] | None = None,
-                wait: bool | None = None, chords: list[str] | None = None) -> None:
+                mode: str | None = None, chords: list[str] | None = None) -> None:
         """Get a run ready. The screen starts it with `go`, so the click and the clock agree."""
         with self.lock:
+            if mode is not None and mode not in MODES:
+                raise Refused("There is no such way to play.")
             if chords:
                 for c in chords:
                     music.split_chord(c)
@@ -212,7 +232,12 @@ class Practice:
                 if not 0 <= step < len(les["steps"]):
                     raise Refused("There is no such step.")
                 x, instrument = les["steps"][step], les["instrument"]
-            waits = "chords" in x or (x.get("wait", False) if wait is None else wait) and instrument == "keys"
+            if "chords" in x:
+                mode = "wait"
+            elif mode is None:
+                mode = "wait" if x.get("wait") else "follow" if self.settings.data[f"stop_go_{instrument}"] else "time"
+            elif mode == "wait" and instrument == "drums":
+                mode = "follow"
             speed = float(bpm or (self.speed(les, x) if les else x["bpm"]))
             if not 30 <= speed <= 240:
                 raise Refused("The speed has to be from 30 to 240 bpm.")
@@ -221,9 +246,9 @@ class Practice:
             except ValueError as e:
                 raise Refused(str(e)) from None
             self.runs += 1
-            r = Run(self.runs, "chords" if "chords" in x else "wait" if waits else "time", instrument, x["title"], speed, p)
+            r = Run(self.runs, "chords" if "chords" in x else mode, instrument, x["title"], speed, p, self.settings.data["leeway"])
             r.lesson, r.step, r.partial = les, x, bool(bar or only)
-            r.options = {"lesson": lesson, "step": step, "bpm": speed, "bar": bar, "only": only, "wait": waits, "chords": chords}
+            r.options = {"lesson": lesson, "step": step, "bpm": speed, "bar": bar, "only": only, "mode": mode, "chords": chords}
             self.run, self.result = r, None
             self.bump()
 
@@ -262,13 +287,19 @@ class Practice:
 
     def _tick(self) -> None:
         while self._alive:
-            time.sleep(0.04)
+            time.sleep(0.01 if self.run and self.run.follow else 0.04)  # a stop has to be heard straight away
             with self.lock:
                 r = self.run
                 if not r or r.state != "playing" or r.wait:
                     continue
                 now = r.ms(time.perf_counter())
-                if r.kind != "lineup":
+                if r.follow:
+                    if r.follow.hold(now - self.settings.data["click_ms"]):
+                        r.held_at = time.perf_counter()
+                        self.bump()
+                    if not r.follow.done:
+                        continue
+                elif r.kind != "lineup":
                     gone = r.judge.sweep(now - self.settings.data["click_ms"] - 60)  # 60: a hit still on its way here
                     if gone:
                         r.marks += [[n.i, None, "missed"] for n in gone]
@@ -285,13 +316,21 @@ class Practice:
             self._lined_up(r)
         elif r.wait:
             self._waited_result(r)
+        elif r.follow:
+            rep = r.follow.report(r.plan.beats)
+            self.result = {"kind": "follow", **rep, **self._about(r)}
+            self._remember(r, rep | {"error": None, "total": rep["groups"], "on": rep["clean"], "early": 0, "late": 0, "missed": 0})
+            self.result["next"] = self._next_follow(r, rep)
         else:
             r.judge.sweep(1e12)
             rep = report(r.plan.notes, len(r.judge.extra), r.plan.beats)
             self.result = {"kind": "time", **rep, "headline": headline(rep), **self._about(r)}
             if rep["on"] + rep["early"] + rep["late"]:
                 self._remember(r, rep)
-            self.result["next"] = self._next(r, rep)
+            if rep["on"] + rep["early"] + rep["late"] + rep["extra"] == 0:
+                self.result |= {"next": None, "silent": True}  # a cable, not a player: slowing down won't help
+            else:
+                self.result["next"] = self._next(r, rep)
         self.run = None
 
     def _about(self, r: Run) -> dict[str, Any]:
@@ -336,15 +375,17 @@ class Practice:
         res["next"] = self._next(r, res)
 
     def _remember(self, r: Run, rep: dict[str, Any] | None) -> None:
-        seconds = max(0.0, time.perf_counter() - r.began)
+        resting = max(0.0, time.perf_counter() - r.held_at - REST_S) if r.follow and r.follow.held else 0.0
+        seconds = max(0.0, time.perf_counter() - r.began - r.rested - resting)
         if rep is None and seconds < 5:
             return
         self.history.add({"at": time.time(), "instrument": r.instrument, "seconds": round(min(seconds, 1800), 1),
                           "lesson": r.lesson["id"] if r.lesson else "chords", "step": r.step["id"] if r.step else "", "title": r.title,
                           "bpm": round(r.bpm), "kind": r.kind, "partial": r.partial, "finished": rep is not None}
                          | ({k: rep[k] for k in ("percent", "error", "total", "on", "early", "late", "missed", "extra")}
-                            | {"trouble": [t["text"] for t in rep["trouble"]], "pairs": [[a, b, round(s, 2)] for a, b, s in r.changes]} if rep else {}))
-        if rep is not None and r.lesson and r.step and not r.partial:
+                            | {"trouble": [t["text"] for t in rep["trouble"]], "pairs": [[a, b, round(s, 2)] for a, b, s in r.changes]} if rep else {})
+                         | ({"stops": rep["stops"]} if rep and r.follow else {}))
+        if rep is not None and r.lesson and r.step and not r.partial and not r.follow:  # only keeping time passes a step that has a beat
             key, p, step = f"{r.lesson['id']}#{r.step['id']}", self.progress.data, r.step
             good = good_run(rep) and (r.wait or r.bpm >= step["bpm"])
             p["good"][key] = p["good"].get(key, 0) + 1 if good else 0
@@ -399,6 +440,23 @@ class Practice:
         speed = self.speed(r.lesson, r.step)
         return {"title": "The same again" + (f" at {speed:g} bpm" if not r.wait else ""), "why": "One more good one and you move on."
                 if not self.is_passed(r.lesson, r.step) else "It's yours. Push the speed.", "options": again}
+
+    def _next_follow(self, r: Run, rep: dict[str, Any]) -> dict[str, Any]:
+        slower = max(40, round(r.bpm) - 10)
+        if rep["percent"] < PASS:
+            lanes = {n.key if isinstance(n.key, str) else n.hand for n in r.plan.notes}
+            if len(lanes) > 1 and not r.partial:
+                lane = rep["trouble"][0]["lane"]
+                return {"title": f"{lane} on its own", "why": f"{rep['trouble'][0]['text']}. Get that right, then put it back together.",
+                        "options": {**r.options, "only": [{"Left hand": "L", "Right hand": "R"}.get(lane, lane)]}}
+            if slower < r.bpm:
+                return {"title": f"The same again at {slower} bpm", "why": "Slower, so it has less to wait for.", "options": {**r.options, "bpm": slower}}
+        if rep["stops"]:
+            return {"title": "The same again", "why": "See if you can get right through without a stop.", "options": {**r.options}}
+        if r.partial:
+            return {"title": "Put it back together", "why": "That bit is good. Now everything.", "options": {**r.options, "bar": None, "only": None}}
+        return {"title": "The same again, keeping time", "why": "No stops. Now play it where the click doesn't wait: that's what passes the step.",
+                "options": {**r.options, "mode": "time"}}
 
     # ---- what to play
 
@@ -467,10 +525,15 @@ class Practice:
             if r:
                 run = {"id": r.id, "kind": r.kind, "state": r.state, "t0": r.t0, "marks": r.marks, "extra": len(r.judge.extra), "group": r.group,
                        "wrong": r.wrong, "wrong_groups": r.wrong_groups}
+                if r.follow:
+                    f = r.follow
+                    run |= {"held": f.at[f.g] / f.ms if f.held else None, "group": f.g, "want": [n.key for n in f.want()] if f.held else [], "wrong": f.wrong,
+                            "extra": f.extra, "stops": len(f.stopped) + f.held, "row": 0 if f.held else f.row}
             held = sorted(self.held)
             return {"rev": self.rev, "pretend": self.pretend, "gear": self.gear.view(), "has": {k: self.gear.has(k) for k in ("drums", "keys")},
                     "run": run, "result": self.result, "held": held, "chord": music.name_chord(held), "pad": self.pad_seen, "learn_pad": self.learn_pad,
-                    "settings": {k: s[k] for k in ("click_ms", "lined_up", "claude_edit", "click", "backing")}, "update": self.updater.view(),
+                    "settings": {k: s[k] for k in ("click_ms", "lined_up", "claude_edit", "click", "backing", "stop_go_drums", "stop_go_keys", "leeway")},
+                    "update": self.updater.view(),
                     "problems": self.library.problems}
 
     def run_view(self) -> dict[str, Any]:
@@ -579,8 +642,16 @@ class Practice:
 
     def switch(self, name: str, on: bool) -> None:
         with self.lock:
-            if name not in ("claude_edit", "click", "backing"):
+            if name not in ("claude_edit", "click", "backing", "stop_go_drums", "stop_go_keys"):
                 raise Refused("There is no such switch.")
             self.settings.data[name] = on
+            self.settings.save()
+            self.bump()
+
+    def set_leeway(self, how: str) -> None:
+        with self.lock:
+            if how not in LEEWAY:
+                raise Refused("Leeway is a little, some or lots.")
+            self.settings.data["leeway"] = how
             self.settings.save()
             self.bump()
