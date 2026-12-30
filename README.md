@@ -1,0 +1,25 @@
+# 0.05 PRACTICE
+
+Learn drums and keyboard from scratch, with a MIDI kit and a MIDI keyboard. It shows what to play, plays a click and backing, listens over USB, and says what was early, late, missed or wrong. A Windows app; the kit and keyboard make their own sound.
+
+- **Drums:** notes move towards a line, every hit is marked on time, early or late. After a run: when each pad landed, how even it was, and the one thing to do next.
+- **Keyboard:** waits for the right notes, or keeps time. One hand at a time if you like.
+- **Chords:** 26 chords with fingers and inversions, names whatever chord you hold, and times how long each change takes.
+- **Lessons:** 10 built in, from the first beat to fills, and from finding C to inversions. A step is passed after two good runs in a row, and its speed goes up by itself.
+- **Claude:** can read your practice and write or change lessons and songs. Every change shows who made it and why, and can be undone. It can be switched off.
+
+## Install
+Download `0.05-PRACTICE-Setup-*.exe` from Releases and run it. It isn't signed, so Windows may warn the first time: More info > Run anyway. After that the app says when there's a newer one, and installs it when you press Update.
+
+First time: plug in, open Set-up, and press Line up the click. Early and late mean nothing until that's done.
+
+## If something isn't found
+- Known names (TD-17, other V-Drums, GO:KEYS, FP, JUNO and a few more) are picked up by themselves. Anything else: Set-up, then say what it is.
+- "Another program is using it": on Windows one program at a time gets each MIDI port. Close the other one.
+- No gear? The F, J and K keys play kick, snare and hi-hat, and A to L play C to C.
+
+## Where things are kept
+`%LOCALAPPDATA%\0.05 PRACTICE`: progress, history, settings, and any lessons that were added or changed. Updating or uninstalling leaves it alone.
+
+## Run it from here
+`python -m practice --sim` (Python 3.12 or newer, nothing else needed) opens it in the browser with a pretend kit and keyboard. `python -m practice mcp` is Claude's side and needs `pip install .[claude]`.

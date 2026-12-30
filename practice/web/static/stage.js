@@ -1,0 +1,96 @@
+// Draws what to play: lanes for drums, falling notes for keys.
+import { BLACK, COLOUR, SHARP } from './common.js';
+
+const MARK = { on: '#3ddc84', early: '#6db3ff', late: '#ffa033', missed: '#ff6b6b', wrong: '#ffa033' }, WORD = { early: 'EARLY', late: 'LATE', missed: 'MISSED' };
+const FONT = "Inter,'Segoe UI',system-ui,sans-serif", L = '#ffa033', R = '#b394ff';
+const ORDER = ['Crash 1', 'Crash 2', 'Ride', 'Open hi-hat', 'Hi-hat', 'Tom 1', 'Tom 2', 'Snare', 'Tom 3', 'Kick', 'Hi-hat pedal', 'Aux'];
+
+function begin(c) {
+  const u = devicePixelRatio || 1, w = c.clientWidth, hh = c.clientHeight, g = c.getContext('2d');
+  if (c.width !== Math.round(w * u) || c.height !== Math.round(hh * u)) { c.width = Math.round(w * u); c.height = Math.round(hh * u); }
+  g.setTransform(u, 0, 0, u, 0, 0); g.clearRect(0, 0, w, hh);
+  return [g, w, hh];
+}
+const text = (g, t, x, y, size, col, align = 'left', weight = 700) => { g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = col; g.textAlign = align; g.fillText(t, x, y); };
+
+export function lanes(c, run, marks, beat) {
+  const [g, w, hh] = begin(c), pads = ORDER.filter((p) => run.notes.some((n) => n.key === p));
+  const top = 46, side = 128, now = side + (w - side) * 0.2, rh = (hh - top) / pads.length, near = Math.min(...run.notes.slice(1).map((n, i) => n.at - run.notes[i].at).filter((d) => d > 0), 1);
+  const bw = Math.max(110, Math.min(190, 64 / near)), size = Math.min(58, rh * 0.62, bw * near * 0.86), X = (at) => now + (at - beat) * bw;
+  const first = Math.floor(beat - (now - side) / bw) - 1, last = Math.min(run.total, beat + (w - now) / bw + 1);
+  for (let b = Math.max(-run.count_in, first); b < last; b++) {
+    const in_bar = ((b % run.beats) + run.beats) % run.beats;
+    if (in_bar === 0) { g.fillStyle = '#4a4e5a'; g.fillRect(X(b) - bw * Math.min(near, 0.5) / 2, top, 2, hh - top); }
+    text(g, in_bar + 1, X(b), 31, 23, b < 0 ? '#ffd23a' : '#fff', 'center'); if (near < 1) text(g, '&', X(b + 0.5), 30, 17, '#b4b8c2', 'center', 400);
+  }
+  pads.forEach((p, i) => {
+    const y = top + rh * (i + 0.5); g.fillStyle = '#2a2c34'; g.fillRect(0, top + rh * i, w, 1);
+    for (const n of run.notes) {
+      if (n.key !== p || n.at < first || n.at > last) continue;
+      const m = marks.get(n.i), x = X(n.at), s = size * (n.mark === 'g' ? 0.6 : n.mark === 'X' ? 1.12 : 1), col = m ? MARK[m[2]] : COLOUR[p] ?? '#d8dde8';
+      g.beginPath(); if (/hat|Crash|Ride/.test(p)) g.arc(x, y, s / 2, 0, 7); else g.roundRect(x - s / 2, y - s / 2, s, s, s * 0.2);
+      if (m) { g.lineWidth = 4; g.strokeStyle = col; g.stroke(); if (m[2] === 'on') { g.globalAlpha = 0.28; g.fillStyle = col; g.fill(); g.globalAlpha = 1; } } else { g.fillStyle = col; g.fill(); if (n.mark === 'X') { g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); } }
+      if (m && WORD[m[2]]) text(g, WORD[m[2]], x, y + s / 2 + 15, 12, col, 'center');
+    }
+    g.fillStyle = '#17181d'; g.fillRect(0, top + rh * i + 1, side, rh - 1); text(g, p, 18, y + 7, 19, COLOUR[p] ?? '#d8dde8');
+  });
+  g.fillStyle = '#17181d'; g.fillRect(0, 0, side, top); text(g, 'Count', 18, 30, 16, '#b4b8c2', 'left', 500);
+  g.fillStyle = '#fff'; g.fillRect(now - 2, top, 4, hh - top);
+}
+
+// White keys side by side; each black key sits over the join.
+export function range(notes, min = 14) {
+  let a = Math.min(...notes), b = Math.max(...notes);
+  a -= a % 12 >= 5 ? (a % 12) - 5 : a % 12; b += b % 12 <= 4 ? 4 - (b % 12) : 11 - (b % 12);
+  const whites = () => { let n = 0; for (let i = a; i <= b; i++) if (!BLACK.has(i % 12)) n++; return n; };
+  while (whites() < min) { if (b < 91) b += b % 12 === 4 ? 7 : 5; if (whites() < min && a > 36) a -= a % 12 === 5 ? 5 : 7; }
+  return [a, b];
+}
+function layout([a, b], w) {
+  const whites = []; for (let i = a; i <= b; i++) if (!BLACK.has(i % 12)) whites.push(i);
+  const ww = w / whites.length, at = new Map(whites.map((n, i) => [n, [i * ww, ww]]));
+  for (let i = a; i <= b; i++) if (BLACK.has(i % 12)) at.set(i, [(at.get(i - 1)?.[0] ?? -ww) + ww * 0.69, ww * 0.62]);
+  return at;
+}
+// paint: note -> {fill, ring, finger, what, name}
+export function keyboard(g, at, y, hh, paint) {
+  for (const black of [false, true]) for (const [n, [x, kw]] of at) {
+    if (BLACK.has(n % 12) !== black) continue;
+    const p = paint(n) ?? {}, kh = black ? hh * 0.6 : hh;
+    g.beginPath(); g.roundRect(x + 0.5, y, kw - 1, kh - 1, [0, 0, 7, 7]); g.fillStyle = p.fill ?? (black ? '#17181d' : '#f1f2f5'); g.fill(); g.lineWidth = 1; g.strokeStyle = '#3a3d46'; g.stroke();
+    if (p.ring) { g.beginPath(); g.roundRect(x + 3.5, y + 1, kw - 7, kh - 5, [0, 0, 5, 5]); g.lineWidth = 6; g.strokeStyle = p.ring; g.stroke(); }
+    const dark = black && !p.fill, col = dark ? '#d8dde8' : '#16181d', bottom = y + kh - 14;
+    if (p.name || !black) text(g, p.name ?? SHARP[n % 12] + (n % 12 === 0 ? n / 12 - 1 : ''), x + kw / 2, bottom, p.finger ? Math.min(22, kw * 0.42) : Math.min(16, kw * 0.36), col, 'center');
+    if (p.what && kw > 44) text(g, p.what, x + kw / 2, bottom - 26, 13, col, 'center', 600);
+    if (p.finger) { const r = Math.min(21, kw * 0.34), cy = bottom - (p.what ? 66 : 44); g.beginPath(); g.arc(x + kw / 2, cy, r, 0, 7); g.fillStyle = '#101114'; g.fill(); text(g, p.finger, x + kw / 2, cy + r * 0.36, r, '#fff', 'center'); }
+  }
+}
+export function chordKeys(c, chord, held, hide) {
+  const [g, w, hh] = begin(c), want = new Map(chord.notes.map((n, i) => [n, i])), at = layout(range([...chord.notes, 60], 15), w);
+  keyboard(g, at, 0, hh, (n) => {
+    const i = want.get(n), down = held.includes(n);
+    if (i === undefined) return down ? { fill: '#ffa033' } : null;
+    if (hide) return down ? { fill: '#3ddc84' } : null;
+    return { fill: down ? '#3ddc84' : R, finger: chord.fingers[i], what: chord.what[i], name: chord.names[i] };
+  });
+}
+
+export function falling(c, run, marks, beat, held, state) {
+  const [g, w, hh] = begin(c), at = layout(run.range, w), kh = Math.min(190, hh * 0.34), floor = hh - kh - 5, waits = run.kind !== 'time';
+  const row = 84, bh = waits ? row : Math.max(56, Math.min(110, floor / 5));
+  const from = waits ? state.group : 0;
+  const Y = (n) => waits ? floor - (n.group - from) * row - 10 : floor - (n.at - beat) * bh;
+  const tall = (n) => waits ? 60 : Math.max(26, n.len * bh - 6);
+  if (!waits) for (let b = Math.max(0, Math.floor(beat)); b < Math.min(run.total, beat + floor / bh + 1); b++) { g.fillStyle = b % run.beats === 0 ? '#565b68' : '#24262d'; g.fillRect(0, floor - (b - beat) * bh, w, 1); }
+  let label = -1;
+  for (const n of run.notes) {
+    const y = Y(n), t = tall(n); if (n.group < from || y - t > floor + 60 || y < -20 || !at.has(n.key)) continue;
+    const [x, kw] = at.get(n.key), m = marks.get(n.i), col = m && !waits ? MARK[m[2]] : n.hand === 'L' ? L : R, y0 = Math.min(y, floor);
+    if (y - t < floor) { g.globalAlpha = waits && n.group > from ? 0.75 : 1; g.beginPath(); g.roundRect(x + kw * 0.07, y - t, kw * 0.86, Math.max(4, y0 - y + t), 7); g.fillStyle = col; g.fill(); g.globalAlpha = 1; if (n.finger && y0 - (y - t) > 24) text(g, n.finger, x + kw / 2, y0 - 7, Math.min(19, kw * 0.6), '#101114', 'center', 800); }
+    if (m && WORD[m[2]] && !waits && y > floor - 30 && y < floor + 50) text(g, WORD[m[2]], x + kw / 2, floor - 34, 12, MARK[m[2]], 'center');
+    if (n.label && n.group !== label && y < floor + 10 && y > 24) { label = n.group; text(g, n.label, 16, y - 14, 25, waits ? (n.group === from ? '#fff' : '#b4b8c2') : '#fff'); }
+  }
+  g.fillStyle = '#fff'; g.fillRect(0, floor, w, 5);
+  const target = new Map(run.notes.filter((n) => waits ? n.group === from : beat >= n.at - 0.05 && beat < n.at + n.len).map((n) => [n.key, n]));
+  keyboard(g, at, floor + 5, kh, (n) => { const t = target.get(n), down = held.includes(n); return t ? (down ? { fill: '#3ddc84' } : { ring: t.hand === 'L' ? L : R }) : down ? { fill: waits ? '#ffa033' : '#9aa0ad' } : null; });
+}

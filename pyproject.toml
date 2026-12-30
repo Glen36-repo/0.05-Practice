@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "practice"
+dynamic = ["version"]  # from practice/__init__.py
+description = "0.05 PRACTICE: learn drums and keyboard with a MIDI kit and keyboard"
+requires-python = ">=3.12"
+dependencies = []  # the app itself needs only Python
+
+[project.optional-dependencies]
+claude = ["mcp>=2.3"]
+desktop = ["pywebview>=5"]  # its own window (WebView2 on Windows); without it the app opens in the browser
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11"]
+
+[project.scripts]
+practice = "practice.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "practice.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["practice*"]
+
+[tool.setuptools.package-data]
+practice = ["web/static/**/*", "builtin/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 165
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = true

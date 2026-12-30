@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>0.05 PRACTICE</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1><b>0.05</b> PRACTICE</h1>
+  <nav aria-label="Screens" id="nav"></nav>
+  <div id="gear" aria-live="polite"></div>
+  <button type="button" id="updates" hidden>Updates</button>
+</header>
+<p id="msg" role="alert" hidden></p>
+<main id="main"></main>
+<dialog id="updlg" aria-labelledby="uph">
+  <h2 id="uph">Updates</h2>
+  <p>This is version <b id="upver"></b>. <span id="uptext"></span></p>
+  <p>Lessons, songs and practice history are kept.</p>
+  <div class="row"><button type="button" id="upcheck">Look now</button><button type="button" id="upgo" class="go">Update</button>
+  <form method="dialog"><button>Close</button></form></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

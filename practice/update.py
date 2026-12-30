@@ -1,0 +1,168 @@
+"""Updates: looks for a newer release on GitHub, and installs it when you press Update.
+
+It looks shortly after the app opens, then every four hours; no internet is not a problem. Nothing is downloaded until
+Update is pressed, and never while something is being played. The installer's SHA-256 has to match the one
+GitHub gives. The same idea as DMX Suite's `dmx_suite/update.py`.
+
+Hand-over: `run_installer` starts the installer silently with /UPDATE=1. Once Windows has had its Yes, the installer
+makes the mutex STARTED (installer/practice.iss). It waits for CLOSING, which this app holds until it's gone, then
+installs and opens the app again. If the answer is No, nothing has changed and the app stays open.
+"""
+
+from __future__ import annotations
+
+import ctypes
+import hashlib
+import json
+import logging
+import os
+import re
+import subprocess
+import threading
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from . import __version__
+
+RELEASES = "https://api.github.com/repos/Glen36-repo/0.05-practice/releases?per_page=10"
+ASSET = re.compile(r"0\.05-PRACTICE-Setup-[\d.]+\.exe")
+STARTED, CLOSING = "0.05PracticeUpdate", "0.05PracticeClosing"
+CHECK_AFTER_S, CHECK_EVERY_S = 15.0, 4 * 3600.0
+
+log = logging.getLogger(__name__)
+
+
+def version(v: str) -> tuple[int, ...]:
+    return tuple(int(x) for x in v.removeprefix("v").split("."))
+
+
+def _get(url: str, kind: str, timeout: float) -> Any:
+    req = urllib.request.Request(url, headers={"Accept": kind, "User-Agent": "0.05-PRACTICE"})
+    return urllib.request.urlopen(req, timeout=timeout)
+
+
+def latest() -> dict[str, Any] | None:
+    """The newest release with an installer: {version, name, url, digest}. None if nothing is released yet."""
+    with _get(os.environ.get("PRACTICE_UPDATE_URL") or RELEASES, "application/vnd.github+json", 8) as r:
+        for rel in json.load(r):
+            for a in rel["assets"]:
+                if not rel["draft"] and not rel["prerelease"] and ASSET.fullmatch(a["name"]):
+                    return {"version": rel["tag_name"].removeprefix("v"), "name": a["name"], "url": a["url"],
+                            "digest": a.get("digest") or ""}
+    return None
+
+
+def download(file: dict[str, Any], folder: Path) -> Path:
+    """The installer, in `folder` (emptied first). ValueError if it isn't exactly the file GitHub lists."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.iterdir():
+        old.unlink()
+    part, got = folder / "download.part", hashlib.sha256()
+    with _get(file["url"], "application/octet-stream", 30) as r, open(part, "wb") as f:
+        while chunk := r.read(1 << 18):
+            got.update(chunk)
+            f.write(chunk)
+    if file["digest"] != f"sha256:{got.hexdigest()}":
+        part.unlink()
+        raise ValueError("the download was damaged")
+    return part.rename(folder / file["name"])
+
+
+def _started() -> bool:  # Windows only
+    k32 = getattr(ctypes, "WinDLL")("kernel32", use_last_error=True)  # noqa: B009
+    k32.OpenMutexW.restype = ctypes.c_void_p
+    h = k32.OpenMutexW(0x00100000, False, STARTED)
+    if h:
+        k32.CloseHandle(ctypes.c_void_p(h))
+        return True
+    return getattr(ctypes, "get_last_error")() != 2  # noqa: B009  anything but "not found": there, but an administrator's
+
+
+def _hold_closing() -> None:  # Windows only. Never closed: Windows drops it when the app has really gone
+    getattr(ctypes, "windll").kernel32.CreateMutexW(None, False, CLOSING)  # noqa: B009
+
+
+def run_installer(setup: Path, wait_s: float = 150.0, started: Callable[[], bool] = _started,
+                  hold: Callable[[], None] = _hold_closing) -> bool:
+    """Start the installer and wait for the Yes to Windows. True once it's running: this app has to close now."""
+    hold()
+    p = subprocess.Popen([str(setup), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/FORCECLOSEAPPLICATIONS",
+                          "/NORESTARTAPPLICATIONS", "/UPDATE=1"])
+    end = time.monotonic() + wait_s
+    while p.poll() is None:
+        if started():
+            return True
+        if time.monotonic() > end:
+            p.kill()
+            break
+        time.sleep(0.25)
+    return False
+
+
+class Updater:
+    def __init__(self, folder: Path, blocked: Callable[[], str]) -> None:
+        self.folder, self.blocked = folder / "updates", blocked  # why it can't install now, or ""
+        self.hook: Callable[[Path], bool] | None = None  # set by the window: runs the installer, then closes the app
+        self.found: dict[str, Any] | None = None
+        self.state, self.text = "idle", ""  # idle | downloading | installing
+        self._lock = threading.Lock()
+
+    def view(self) -> dict[str, Any]:
+        return {"version": __version__, "found": self.found["version"] if self.found else None, "state": self.state,
+                "text": self.text, "can_install": self.hook is not None}
+
+    def check(self) -> bool:
+        """Look now. True if GitHub answered."""
+        try:
+            new = latest()
+            self.found = new if new and version(new["version"]) > version(__version__) else None
+        except urllib.error.HTTPError as e:
+            self.text = f"GitHub answered {e.code}. Try again later."
+            return False
+        except (OSError, ValueError, KeyError, TypeError):
+            self.text = "Couldn't reach GitHub. No internet?"
+            return False
+        self.text = f"{self.found['version']} is ready." if self.found else "Up to date."
+        return True
+
+    def check_later(self, after_s: float = CHECK_AFTER_S, every_s: float = CHECK_EVERY_S) -> None:
+        def go() -> None:
+            time.sleep(after_s)
+            while True:
+                if self.state == "idle":
+                    self.check()
+                    log.info("updates: %s", self.text)
+                time.sleep(every_s)
+
+        threading.Thread(target=go, name="update-check", daemon=True).start()
+
+    def install(self) -> None:
+        """Download, check and hand over, in the background."""
+        found, hook = self.found, self.hook
+        if found is None or hook is None:
+            raise ValueError("no update to install here")
+        with self._lock:
+            why = self.blocked()
+            if why or self.state != "idle":
+                self.text = why or self.text
+                return
+            self.state, self.text = "downloading", f"Downloading {found['version']}\u2026"
+
+        def go() -> None:
+            try:
+                setup = download(found, self.folder)
+                why = self.blocked()  # something may have been started meanwhile
+                if why:
+                    raise ValueError(why)
+                self.state, self.text = "installing", "Say Yes to Windows, then the app closes and opens again."
+                if not hook(setup):
+                    raise ValueError("Windows wasn't given the OK, so nothing was changed")
+            except Exception as e:  # whatever went wrong, the app carries on and says so
+                log.warning("update failed: %s", e)
+                self.state, self.text = "idle", f"Not updated: {e}"
+
+        threading.Thread(target=go, name="update", daemon=True).start()

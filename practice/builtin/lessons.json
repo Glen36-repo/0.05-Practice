@@ -1,0 +1,2046 @@
+[
+ {
+  "id": "drum-warm-up",
+  "title": "Warm-up: hands",
+  "instrument": "drums",
+  "level": 1,
+  "kind": "warmup",
+  "about": "Loose wrists. Let the stick bounce.",
+  "steps": [
+   {
+    "title": "Singles on the snare",
+    "tip": "Right, left, right, left. Every hit the same strength.",
+    "bpm": 70,
+    "top_bpm": 110,
+    "beats": 4,
+    "repeat": 8,
+    "per_beat": 2,
+    "drums": {
+     "Snare": "xxxxxxxx"
+    }
+   },
+   {
+    "title": "Quiet and loud",
+    "tip": "Accent the big ones, keep the rest soft.",
+    "bpm": 65,
+    "top_bpm": 100,
+    "beats": 4,
+    "repeat": 8,
+    "per_beat": 2,
+    "drums": {
+     "Snare": "XgggXggg"
+    }
+   },
+   {
+    "title": "Hands and foot",
+    "tip": "The foot lands with every fourth hand.",
+    "bpm": 65,
+    "top_bpm": 100,
+    "beats": 4,
+    "repeat": 8,
+    "per_beat": 2,
+    "drums": {
+     "Snare": "xxxxxxxx",
+     "Kick": "x---x---"
+    }
+   }
+  ]
+ },
+ {
+  "id": "steady-time",
+  "title": "Steady time",
+  "instrument": "drums",
+  "level": 1,
+  "kind": "lesson",
+  "about": "Playing with the click, one pad at a time.",
+  "steps": [
+   {
+    "title": "Snare on every beat",
+    "tip": "Listen to the click, not your stick. Bury the click under the hit.",
+    "bpm": 70,
+    "top_bpm": 90,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 1,
+    "drums": {
+     "Snare": "xxxx"
+    }
+   },
+   {
+    "title": "Kick on every beat",
+    "tip": "Heel up or heel down, whichever is steadier.",
+    "bpm": 70,
+    "top_bpm": 90,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 1,
+    "drums": {
+     "Kick": "xxxx"
+    }
+   },
+   {
+    "title": "Hi-hat in eighths",
+    "tip": "Count 1 and 2 and 3 and 4 and.",
+    "bpm": 65,
+    "top_bpm": 90,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 2,
+    "drums": {
+     "Hi-hat": "xxxxxxxx"
+    }
+   },
+   {
+    "title": "Kick and snare taking turns",
+    "tip": "Kick on 1 and 3, snare on 2 and 4. It's half of every rock beat.",
+    "bpm": 70,
+    "top_bpm": 95,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 1,
+    "drums": {
+     "Kick": "x-x-",
+     "Snare": "-x-x"
+    }
+   },
+   {
+    "title": "Kick and snare with a bass line",
+    "tip": "You're the drummer now. Lock in with the bass.",
+    "bpm": 80,
+    "top_bpm": 100,
+    "beats": 4,
+    "repeat": 8,
+    "per_beat": 1,
+    "drums": {
+     "Kick": "x-x-",
+     "Snare": "-x-x"
+    },
+    "fun": true,
+    "bass": [
+     {
+      "at": 0.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 0.5,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 1.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 1.5,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 2.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 2.5,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 3.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 3.5,
+      "note": "E2",
+      "len": 0.45
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "first-rock-beat",
+  "title": "First rock beat",
+  "instrument": "drums",
+  "level": 2,
+  "kind": "lesson",
+  "about": "Hi-hat, snare and kick at the same time.",
+  "steps": [
+   {
+    "title": "Hi-hat and kick",
+    "tip": "The kick lands exactly with the hi-hat on 1 and 3.",
+    "bpm": 65,
+    "top_bpm": 90,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 2,
+    "drums": {
+     "Hi-hat": "xxxxxxxx",
+     "Kick": "x---x---"
+    }
+   },
+   {
+    "title": "Hi-hat and snare",
+    "tip": "The snare lands exactly with the hi-hat on 2 and 4.",
+    "bpm": 65,
+    "top_bpm": 90,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 2,
+    "drums": {
+     "Hi-hat": "xxxxxxxx",
+     "Snare": "--x---x-"
+    }
+   },
+   {
+    "title": "All three",
+    "tip": "Slow is fine. If it falls apart, take the snare out and start again.",
+    "bpm": 60,
+    "top_bpm": 90,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 2,
+    "drums": {
+     "Hi-hat": "xxxxxxxx",
+     "Snare": "--x---x-",
+     "Kick": "x---x---"
+    }
+   },
+   {
+    "title": "Two kicks after 3",
+    "tip": "Kick on 1, 3 and the & of 3. The foot does two in a row.",
+    "bpm": 60,
+    "top_bpm": 90,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 2,
+    "drums": {
+     "Hi-hat": "xxxxxxxx",
+     "Snare": "--x---x-",
+     "Kick": "x---xx--"
+    }
+   },
+   {
+    "title": "Rock beat over a bass line",
+    "tip": "Sit on the bass. Nobody notices a plain beat that's in time.",
+    "bpm": 75,
+    "top_bpm": 105,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 2,
+    "drums": {
+     "Hi-hat": "xxxxxxxxxxxxxxxx",
+     "Snare": "--x---x---x---x-",
+     "Kick": "x---xx--x---xx--"
+    },
+    "fun": true,
+    "bass": [
+     {
+      "at": 0.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 0.5,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 1.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 1.5,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 2.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 2.5,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 3.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 3.5,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 4.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 4.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 5.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 5.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 6.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 6.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 7.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 7.5,
+      "note": "A2",
+      "len": 0.45
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "kick-variations",
+  "title": "Kick variations",
+  "instrument": "drums",
+  "level": 3,
+  "kind": "lesson",
+  "about": "The hands stay the same while the foot moves around.",
+  "steps": [
+   {
+    "title": "Kick on the & of 2",
+    "tip": "Kick on 1, the & of 2, and 3. Keep the hi-hat level.",
+    "bpm": 60,
+    "top_bpm": 95,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 2,
+    "drums": {
+     "Hi-hat": "xxxxxxxx",
+     "Snare": "--x---x-",
+     "Kick": "x--xx---"
+    }
+   },
+   {
+    "title": "Kick before the snare",
+    "tip": "Kick on the & of 1 pushes into the snare.",
+    "bpm": 60,
+    "top_bpm": 95,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 2,
+    "drums": {
+     "Hi-hat": "xxxxxxxx",
+     "Snare": "--x---x-",
+     "Kick": "xx--x---"
+    }
+   },
+   {
+    "title": "Four on the floor",
+    "tip": "Kick on every beat. The snare lands on top of it.",
+    "bpm": 75,
+    "top_bpm": 115,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 2,
+    "drums": {
+     "Hi-hat": "xxxxxxxx",
+     "Snare": "--x---x-",
+     "Kick": "x-x-x-x-"
+    }
+   },
+   {
+    "title": "Two bars, two kicks",
+    "tip": "The second bar answers the first.",
+    "bpm": 65,
+    "top_bpm": 95,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 2,
+    "drums": {
+     "Hi-hat": "xxxxxxxxxxxxxxxx",
+     "Snare": "--x---x---x---x-",
+     "Kick": "x---xx--x--xx---"
+    }
+   },
+   {
+    "title": "Drive it with the bass",
+    "tip": "Straight and steady for the whole thing.",
+    "bpm": 90,
+    "top_bpm": 130,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 2,
+    "drums": {
+     "Hi-hat": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "Snare": "--x---x---x---x---x---x---x---x-",
+     "Kick": "x---xx--x--xx---x---xx--x--xx---"
+    },
+    "fun": true,
+    "bass": [
+     {
+      "at": 0.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 0.5,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 1.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 1.5,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 2.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 2.5,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 3.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 3.5,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 4.0,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 4.5,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 5.0,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 5.5,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 6.0,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 6.5,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 7.0,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 7.5,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 8.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 8.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 9.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 9.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 10.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 10.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 11.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 11.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 12.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 12.5,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 13.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 13.5,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 14.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 14.5,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 15.0,
+      "note": "E2",
+      "len": 0.45
+     },
+     {
+      "at": 15.5,
+      "note": "E2",
+      "len": 0.45
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "first-fill",
+  "title": "First fills",
+  "instrument": "drums",
+  "level": 3,
+  "kind": "lesson",
+  "about": "Leaving the beat and getting back to 1 on time.",
+  "steps": [
+   {
+    "title": "Four on the snare",
+    "tip": "Three beats of groove, then the fill on beat 4.",
+    "bpm": 60,
+    "top_bpm": 90,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 4,
+    "drums": {
+     "Hi-hat": "x-x-x-x-x-x-----",
+     "Snare": "----x-------xxxx",
+     "Kick": "x-------x-------"
+    }
+   },
+   {
+    "title": "Down the toms",
+    "tip": "Snare, tom 1, tom 2, tom 3, two hits on each.",
+    "bpm": 60,
+    "top_bpm": 90,
+    "beats": 4,
+    "repeat": 4,
+    "per_beat": 2,
+    "drums": {
+     "Snare": "xx------",
+     "Tom 1": "--xx----",
+     "Tom 2": "----xx--",
+     "Tom 3": "------xx"
+    }
+   },
+   {
+    "title": "Beat, fill, crash",
+    "tip": "Three bars of beat, one bar of fill, crash on the 1.",
+    "bpm": 60,
+    "top_bpm": 95,
+    "beats": 4,
+    "repeat": 2,
+    "per_beat": 2,
+    "drums": {
+     "Crash 1": "x-------------------------------",
+     "Hi-hat": "-xxxxxxxxxxxxxxxxxxxxxxx--------",
+     "Snare": "--x---x---x---x---x---x-xx------",
+     "Tom 1": "--------------------------xx----",
+     "Tom 2": "----------------------------xx--",
+     "Tom 3": "------------------------------xx",
+     "Kick": "x---xx--x---xx--x---xx----------"
+    }
+   }
+  ]
+ },
+ {
+  "id": "keys-warm-up",
+  "title": "Warm-up: five fingers",
+  "instrument": "keys",
+  "level": 1,
+  "kind": "warmup",
+  "about": "One finger for each white key, C to G.",
+  "steps": [
+   {
+    "title": "Up and down, right hand",
+    "tip": "Thumb on middle C. Curved fingers, even strength.",
+    "bpm": 60,
+    "top_bpm": 110,
+    "repeat": 4,
+    "bars": 2,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C4",
+      "fingers": "1",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 1,
+      "notes": "D4",
+      "fingers": "2",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 2,
+      "notes": "E4",
+      "fingers": "3",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 3,
+      "notes": "F4",
+      "fingers": "4",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 4,
+      "notes": "G4",
+      "fingers": "5",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 5,
+      "notes": "F4",
+      "fingers": "4",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 6,
+      "notes": "E4",
+      "fingers": "3",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 7,
+      "notes": "D4",
+      "fingers": "2",
+      "len": 1,
+      "hand": "R"
+     }
+    ],
+    "wait": false
+   },
+   {
+    "title": "Up and down, left hand",
+    "tip": "Little finger on C3.",
+    "bpm": 60,
+    "top_bpm": 110,
+    "repeat": 4,
+    "bars": 2,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C3",
+      "fingers": "5",
+      "len": 1,
+      "hand": "L"
+     },
+     {
+      "at": 1,
+      "notes": "D3",
+      "fingers": "4",
+      "len": 1,
+      "hand": "L"
+     },
+     {
+      "at": 2,
+      "notes": "E3",
+      "fingers": "3",
+      "len": 1,
+      "hand": "L"
+     },
+     {
+      "at": 3,
+      "notes": "F3",
+      "fingers": "2",
+      "len": 1,
+      "hand": "L"
+     },
+     {
+      "at": 4,
+      "notes": "G3",
+      "fingers": "1",
+      "len": 1,
+      "hand": "L"
+     },
+     {
+      "at": 5,
+      "notes": "F3",
+      "fingers": "2",
+      "len": 1,
+      "hand": "L"
+     },
+     {
+      "at": 6,
+      "notes": "E3",
+      "fingers": "3",
+      "len": 1,
+      "hand": "L"
+     },
+     {
+      "at": 7,
+      "notes": "D3",
+      "fingers": "4",
+      "len": 1,
+      "hand": "L"
+     }
+    ],
+    "wait": false
+   },
+   {
+    "title": "Skips, right hand",
+    "tip": "Every second finger, then the ones between.",
+    "bpm": 60,
+    "top_bpm": 110,
+    "repeat": 4,
+    "bars": 2,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C4",
+      "fingers": "1",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 1,
+      "notes": "E4",
+      "fingers": "3",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 2,
+      "notes": "D4",
+      "fingers": "2",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 3,
+      "notes": "F4",
+      "fingers": "4",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 4,
+      "notes": "E4",
+      "fingers": "3",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 5,
+      "notes": "G4",
+      "fingers": "5",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 6,
+      "notes": "F4",
+      "fingers": "4",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 7,
+      "notes": "D4",
+      "fingers": "2",
+      "len": 1,
+      "hand": "R"
+     }
+    ],
+    "wait": false
+   }
+  ]
+ },
+ {
+  "id": "finding-notes",
+  "title": "Finding notes",
+  "instrument": "keys",
+  "level": 1,
+  "kind": "lesson",
+  "about": "Where the notes are, and one finger for each.",
+  "steps": [
+   {
+    "title": "Every C",
+    "tip": "C is left of each pair of black keys. Find them all.",
+    "bpm": 60,
+    "top_bpm": 60,
+    "repeat": 2,
+    "bars": 4,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C3",
+      "fingers": "1",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 4,
+      "notes": "C4",
+      "fingers": "1",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 8,
+      "notes": "C5",
+      "fingers": "1",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 12,
+      "notes": "C4",
+      "fingers": "1",
+      "len": 1,
+      "hand": "R"
+     }
+    ],
+    "wait": true
+   },
+   {
+    "title": "C, D and E",
+    "tip": "Thumb, 2, 3. Look once, then try not to.",
+    "bpm": 60,
+    "top_bpm": 60,
+    "repeat": 4,
+    "bars": 2,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C4",
+      "fingers": "1",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 1,
+      "notes": "D4",
+      "fingers": "2",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 2,
+      "notes": "E4",
+      "fingers": "3",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 3,
+      "notes": "D4",
+      "fingers": "2",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 4,
+      "notes": "C4",
+      "fingers": "1",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 5,
+      "notes": "E4",
+      "fingers": "3",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 6,
+      "notes": "D4",
+      "fingers": "2",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 7,
+      "notes": "C4",
+      "fingers": "1",
+      "len": 1,
+      "hand": "R"
+     }
+    ],
+    "wait": true
+   },
+   {
+    "title": "Five fingers in time",
+    "tip": "The same notes as the warm-up, now with the click.",
+    "bpm": 60,
+    "top_bpm": 90,
+    "repeat": 4,
+    "bars": 2,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C4",
+      "fingers": "1",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 1,
+      "notes": "D4",
+      "fingers": "2",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 2,
+      "notes": "E4",
+      "fingers": "3",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 3,
+      "notes": "F4",
+      "fingers": "4",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 4,
+      "notes": "G4",
+      "fingers": "5",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 5,
+      "notes": "F4",
+      "fingers": "4",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 6,
+      "notes": "E4",
+      "fingers": "3",
+      "len": 1,
+      "hand": "R"
+     },
+     {
+      "at": 7,
+      "notes": "D4",
+      "fingers": "2",
+      "len": 1,
+      "hand": "R"
+     }
+    ],
+    "wait": false
+   },
+   {
+    "title": "Bass notes, left hand",
+    "tip": "The same roots you'd play on bass: C, A, F, G.",
+    "bpm": 60,
+    "top_bpm": 100,
+    "repeat": 2,
+    "bars": 4,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C3",
+      "fingers": "1",
+      "len": 4,
+      "hand": "L",
+      "label": "C"
+     },
+     {
+      "at": 4,
+      "notes": "A2",
+      "fingers": "3",
+      "len": 4,
+      "hand": "L",
+      "label": "Am"
+     },
+     {
+      "at": 8,
+      "notes": "F2",
+      "fingers": "5",
+      "len": 4,
+      "hand": "L",
+      "label": "F"
+     },
+     {
+      "at": 12,
+      "notes": "G2",
+      "fingers": "4",
+      "len": 4,
+      "hand": "L",
+      "label": "G"
+     }
+    ],
+    "wait": false
+   },
+   {
+    "title": "Left hand with drums",
+    "tip": "Hold each one for the whole bar.",
+    "bpm": 75,
+    "top_bpm": 100,
+    "repeat": 4,
+    "bars": 4,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C3",
+      "fingers": "1",
+      "len": 4,
+      "hand": "L",
+      "label": "C"
+     },
+     {
+      "at": 4,
+      "notes": "A2",
+      "fingers": "3",
+      "len": 4,
+      "hand": "L",
+      "label": "Am"
+     },
+     {
+      "at": 8,
+      "notes": "F2",
+      "fingers": "5",
+      "len": 4,
+      "hand": "L",
+      "label": "F"
+     },
+     {
+      "at": 12,
+      "notes": "G2",
+      "fingers": "4",
+      "len": 4,
+      "hand": "L",
+      "label": "G"
+     }
+    ],
+    "wait": false,
+    "fun": true,
+    "beat": {
+     "Hi-hat": "xxxxxxxx",
+     "Snare": "--x---x-",
+     "Kick": "x---x---"
+    }
+   }
+  ]
+ },
+ {
+  "id": "first-chords",
+  "title": "First chords",
+  "instrument": "keys",
+  "level": 2,
+  "kind": "lesson",
+  "about": "C, Am, F and G, one at a time and then in a row.",
+  "steps": [
+   {
+    "title": "C and Am",
+    "tip": "Two of the three notes are the same. Keep those fingers down.",
+    "bpm": 60,
+    "top_bpm": 60,
+    "repeat": 6,
+    "bars": 2,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 4,
+      "hand": "R",
+      "label": "C"
+     },
+     {
+      "at": 4,
+      "notes": "A3 C4 E4",
+      "fingers": "1 3 5",
+      "len": 4,
+      "hand": "R",
+      "label": "Am"
+     }
+    ],
+    "wait": true
+   },
+   {
+    "title": "F and G",
+    "tip": "Everything moves up one white key. Move as one hand.",
+    "bpm": 60,
+    "top_bpm": 60,
+    "repeat": 6,
+    "bars": 2,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "A3 C4 F4",
+      "fingers": "1 2 5",
+      "len": 4,
+      "hand": "R",
+      "label": "F"
+     },
+     {
+      "at": 4,
+      "notes": "B3 D4 G4",
+      "fingers": "1 2 5",
+      "len": 4,
+      "hand": "R",
+      "label": "G"
+     }
+    ],
+    "wait": true
+   },
+   {
+    "title": "C, Am, F, G changes",
+    "tip": "Move early and land together. Speed comes later.",
+    "bpm": 60,
+    "repeat": 4,
+    "chords": [
+     "C",
+     "Am",
+     "F",
+     "G"
+    ]
+   },
+   {
+    "title": "Four chords in time",
+    "tip": "Leave the old chord early so the new one is on the 1.",
+    "bpm": 55,
+    "top_bpm": 80,
+    "repeat": 3,
+    "bars": 4,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "C"
+     },
+     {
+      "at": 4,
+      "notes": "A3 C4 E4",
+      "fingers": "1 3 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "Am"
+     },
+     {
+      "at": 8,
+      "notes": "A3 C4 F4",
+      "fingers": "1 2 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "F"
+     },
+     {
+      "at": 12,
+      "notes": "B3 D4 G4",
+      "fingers": "1 2 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "G"
+     }
+    ],
+    "wait": false
+   },
+   {
+    "title": "Left hand joins in",
+    "tip": "Root in the left hand, chord in the right, together on the 1.",
+    "bpm": 55,
+    "top_bpm": 80,
+    "repeat": 3,
+    "bars": 4,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "C"
+     },
+     {
+      "at": 4,
+      "notes": "A3 C4 E4",
+      "fingers": "1 3 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "Am"
+     },
+     {
+      "at": 8,
+      "notes": "A3 C4 F4",
+      "fingers": "1 2 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "F"
+     },
+     {
+      "at": 12,
+      "notes": "B3 D4 G4",
+      "fingers": "1 2 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "G"
+     },
+     {
+      "at": 0,
+      "notes": "C3",
+      "fingers": "1",
+      "len": 4,
+      "hand": "L",
+      "label": "C"
+     },
+     {
+      "at": 4,
+      "notes": "A2",
+      "fingers": "3",
+      "len": 4,
+      "hand": "L",
+      "label": "Am"
+     },
+     {
+      "at": 8,
+      "notes": "F2",
+      "fingers": "5",
+      "len": 4,
+      "hand": "L",
+      "label": "F"
+     },
+     {
+      "at": 12,
+      "notes": "G2",
+      "fingers": "4",
+      "len": 4,
+      "hand": "L",
+      "label": "G"
+     }
+    ],
+    "wait": false
+   },
+   {
+    "title": "Four chords with a band",
+    "tip": "Same chords over a drum beat.",
+    "bpm": 70,
+    "top_bpm": 95,
+    "repeat": 4,
+    "bars": 4,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "C"
+     },
+     {
+      "at": 4,
+      "notes": "A3 C4 E4",
+      "fingers": "1 3 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "Am"
+     },
+     {
+      "at": 8,
+      "notes": "A3 C4 F4",
+      "fingers": "1 2 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "F"
+     },
+     {
+      "at": 12,
+      "notes": "B3 D4 G4",
+      "fingers": "1 2 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "G"
+     }
+    ],
+    "wait": false,
+    "fun": true,
+    "beat": {
+     "Hi-hat": "xxxxxxxx",
+     "Snare": "--x---x-",
+     "Kick": "x---x---"
+    },
+    "bass": [
+     {
+      "at": 0.0,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 0.5,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 1.0,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 1.5,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 2.0,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 2.5,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 3.0,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 3.5,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 4.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 4.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 5.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 5.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 6.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 6.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 7.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 7.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 8.0,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 8.5,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 9.0,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 9.5,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 10.0,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 10.5,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 11.0,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 11.5,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 12.0,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 12.5,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 13.0,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 13.5,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 14.0,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 14.5,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 15.0,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 15.5,
+      "note": "G2",
+      "len": 0.45
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "chord-changes",
+  "title": "Chord changes in time",
+  "instrument": "keys",
+  "level": 3,
+  "kind": "lesson",
+  "about": "New chords, and changing on the beat without stopping.",
+  "steps": [
+   {
+    "title": "Dm and Em",
+    "tip": "Both minor, all white keys, same hand shape.",
+    "bpm": 60,
+    "repeat": 6,
+    "chords": [
+     "Dm",
+     "Em"
+    ]
+   },
+   {
+    "title": "D and A: one black key each",
+    "tip": "The middle finger reaches for the black key.",
+    "bpm": 60,
+    "repeat": 6,
+    "chords": [
+     "D",
+     "A"
+    ]
+   },
+   {
+    "title": "Two chords a bar",
+    "tip": "C and G, then Am and F. Two beats each.",
+    "bpm": 50,
+    "top_bpm": 80,
+    "repeat": 4,
+    "bars": 2,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 1.75,
+      "hand": "R",
+      "label": "C"
+     },
+     {
+      "at": 2,
+      "notes": "B3 D4 G4",
+      "fingers": "1 2 5",
+      "len": 1.75,
+      "hand": "R",
+      "label": "G"
+     },
+     {
+      "at": 4,
+      "notes": "A3 C4 E4",
+      "fingers": "1 3 5",
+      "len": 1.75,
+      "hand": "R",
+      "label": "Am"
+     },
+     {
+      "at": 6,
+      "notes": "A3 C4 F4",
+      "fingers": "1 2 5",
+      "len": 1.75,
+      "hand": "R",
+      "label": "F"
+     }
+    ],
+    "wait": false
+   },
+   {
+    "title": "Chords on every beat",
+    "tip": "Lift just enough to play it again.",
+    "bpm": 60,
+    "top_bpm": 95,
+    "repeat": 3,
+    "bars": 2,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "C"
+     },
+     {
+      "at": 1,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "C"
+     },
+     {
+      "at": 2,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "C"
+     },
+     {
+      "at": 3,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "C"
+     },
+     {
+      "at": 4,
+      "notes": "A3 C4 E4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "Am"
+     },
+     {
+      "at": 5,
+      "notes": "A3 C4 E4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "Am"
+     },
+     {
+      "at": 6,
+      "notes": "A3 C4 E4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "Am"
+     },
+     {
+      "at": 7,
+      "notes": "A3 C4 E4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "Am"
+     }
+    ],
+    "wait": false
+   },
+   {
+    "title": "Pulse with the band",
+    "tip": "Chords on the beat, bass and drums underneath.",
+    "bpm": 80,
+    "top_bpm": 110,
+    "repeat": 3,
+    "bars": 4,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "C"
+     },
+     {
+      "at": 1,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "C"
+     },
+     {
+      "at": 2,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "C"
+     },
+     {
+      "at": 3,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "C"
+     },
+     {
+      "at": 4,
+      "notes": "B3 D4 G4",
+      "fingers": "1 2 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "G"
+     },
+     {
+      "at": 5,
+      "notes": "B3 D4 G4",
+      "fingers": "1 2 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "G"
+     },
+     {
+      "at": 6,
+      "notes": "B3 D4 G4",
+      "fingers": "1 2 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "G"
+     },
+     {
+      "at": 7,
+      "notes": "B3 D4 G4",
+      "fingers": "1 2 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "G"
+     },
+     {
+      "at": 8,
+      "notes": "A3 C4 E4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "Am"
+     },
+     {
+      "at": 9,
+      "notes": "A3 C4 E4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "Am"
+     },
+     {
+      "at": 10,
+      "notes": "A3 C4 E4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "Am"
+     },
+     {
+      "at": 11,
+      "notes": "A3 C4 E4",
+      "fingers": "1 3 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "Am"
+     },
+     {
+      "at": 12,
+      "notes": "A3 C4 F4",
+      "fingers": "1 2 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "F"
+     },
+     {
+      "at": 13,
+      "notes": "A3 C4 F4",
+      "fingers": "1 2 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "F"
+     },
+     {
+      "at": 14,
+      "notes": "A3 C4 F4",
+      "fingers": "1 2 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "F"
+     },
+     {
+      "at": 15,
+      "notes": "A3 C4 F4",
+      "fingers": "1 2 5",
+      "len": 0.8,
+      "hand": "R",
+      "label": "F"
+     }
+    ],
+    "wait": false,
+    "fun": true,
+    "beat": {
+     "Hi-hat": "xxxxxxxx",
+     "Snare": "--x---x-",
+     "Kick": "x---x---"
+    },
+    "bass": [
+     {
+      "at": 0.0,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 0.5,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 1.0,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 1.5,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 2.0,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 2.5,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 3.0,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 3.5,
+      "note": "C2",
+      "len": 0.45
+     },
+     {
+      "at": 4.0,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 4.5,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 5.0,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 5.5,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 6.0,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 6.5,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 7.0,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 7.5,
+      "note": "G2",
+      "len": 0.45
+     },
+     {
+      "at": 8.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 8.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 9.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 9.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 10.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 10.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 11.0,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 11.5,
+      "note": "A2",
+      "len": 0.45
+     },
+     {
+      "at": 12.0,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 12.5,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 13.0,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 13.5,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 14.0,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 14.5,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 15.0,
+      "note": "F2",
+      "len": 0.45
+     },
+     {
+      "at": 15.5,
+      "note": "F2",
+      "len": 0.45
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "inversions",
+  "title": "Inversions",
+  "instrument": "keys",
+  "level": 3,
+  "kind": "lesson",
+  "about": "The same chord in a closer place, so your hand hardly moves.",
+  "steps": [
+   {
+    "title": "C and F, first inversion",
+    "tip": "The third is at the bottom now. Fingers 1, 2, 5.",
+    "bpm": 60,
+    "repeat": 6,
+    "chords": [
+     "C",
+     "F"
+    ],
+    "inversion": 1
+   },
+   {
+    "title": "C and G, second inversion",
+    "tip": "The fifth is at the bottom.",
+    "bpm": 60,
+    "repeat": 6,
+    "chords": [
+     "C",
+     "G"
+    ],
+    "inversion": 2
+   },
+   {
+    "title": "Small moves",
+    "tip": "C, F and G without the hand jumping.",
+    "bpm": 55,
+    "top_bpm": 85,
+    "repeat": 3,
+    "bars": 4,
+    "keys": [
+     {
+      "at": 0,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "C"
+     },
+     {
+      "at": 4,
+      "notes": "C4 F4 A4",
+      "fingers": "1 3 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "F"
+     },
+     {
+      "at": 8,
+      "notes": "B3 D4 G4",
+      "fingers": "1 2 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "G"
+     },
+     {
+      "at": 12,
+      "notes": "C4 E4 G4",
+      "fingers": "1 3 5",
+      "len": 3.5,
+      "hand": "R",
+      "label": "C"
+     }
+    ],
+    "wait": false
+   }
+  ]
+ }
+]
