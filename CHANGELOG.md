@@ -1,5 +1,8 @@
 # What's new
 
+## Next
+- **Learn a whole song:** Claude writes a song once, as sections and the order they come in, and the app builds the lesson: the chords in it, each section one hand at a time and then both, each section into the next, halves, then the whole song, a bit slower and then at full speed. For keyboard and drums. A section has to be held once right through, and the screen says which section you're in.
+
 ## 0.5.0
 - **Riff Repeater**, for drums and keyboard: loops the bars you keep missing, up to 4 at a time. It starts at 70% of the speed, goes up 5 bpm each time you get it (10 when it's nearly perfect), and drops back after two bad ones. At full speed it says to put it back together. It's a button while you play and after a go, where every bar shows how often it goes wrong and you can pick your own. It can go on a MIDI button, and Auto uses it too.
 - **Master Mode**, for drums and keyboard: the notes fade out bar by bar as you get them right, and come back where you miss, until you're playing from memory. A step you've already passed keeps going until the notes are gone. The next day they start a little less faded. It's off until you turn it on, while playing or in Set-up.

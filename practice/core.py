@@ -277,7 +277,7 @@ class Practice:
     def _long_enough(self, r: Run) -> float:
         """The seconds from Set-up, or once through the pattern when it has a bar that's different, or a fill would never be heard."""
         secs: float = self.settings.data["pass_seconds"]
-        if r.step and not r.options["bar"] and 1 < r.step["bars"] <= 4 and not alike(r.step):
+        if r.step and not r.options["bar"] and (1 < r.step["bars"] <= 4 and not alike(r.step) or r.step.get("section")):
             secs = max(secs, round(r.step["bars"] * r.plan.beats * 60 / r.bpm))
         return secs
 
@@ -380,7 +380,8 @@ class Practice:
             speed = float(bpm or (self.speed(les, x) if les else x["bpm"]))
             if not 30 <= speed <= 240:
                 raise Refused("The speed has to be from 30 to 240 bpm.")
-            rolls = mode != "wait" and not riff and not (les and les["kind"] == "song") and not (x["fun"] and not bar and not only)  # a song has an end
+            ends = x["fun"] and not bar and not only or les and les["kind"] == "song" and not x.get("section")  # a song has an end
+            rolls = mode != "wait" and not riff and not ends
             try:
                 p = plan(x, bar, only, ROLL_S * speed / 60 if rolls else 0, to)
             except ValueError as e:
@@ -941,7 +942,7 @@ class Practice:
                       "group": n.group} for n in r.plan.notes]
             return {"id": r.id, "kind": r.kind, "instrument": r.instrument, "title": r.title, "tip": st.get("tip", ""), "bpm": r.bpm, "beats": r.plan.beats,
                     "total": r.plan.total, "options": r.options, "lesson_title": r.lesson["title"] if r.lesson else "Chords",
-                    "steps": len(r.lesson["steps"]) if r.lesson else 1, "bars": st.get("bars", 1), "top_bpm": st.get("top_bpm"),
+                    "steps": len(r.lesson["steps"]) if r.lesson else 1, "bars": st.get("bars", 1), "parts": st.get("parts", []), "top_bpm": st.get("top_bpm"),
                     "pads": list(dict.fromkeys(st["drums"])) if "drums" in st else [], "count_in": count_in, "rolls": r.rolls,
                     "threes": st.get("per_beat") == 3 and "drums" in st,
                     "bass": first(r.plan.bass) + r.plan.bass, "beat": first(r.plan.beat) + r.plan.beat, "demo_beats": r.demo,

@@ -10,7 +10,7 @@ A practice app for someone who plays bass and is new to drums (Roland TD-17) and
 - Only open MIDI gear that is known or picked: on Windows a port belongs to one program at a time.
 
 ## Layout
-`music.py` notes, pads, chords. `lessons.py` the lesson format, checks, saving and undo. `builtin/lessons.json` the built-in lessons. `score.py` lesson to notes, matching hits, the report (no clock: test it with made-up hits). `midi.py` Windows MIDI. `settings.py` settings, progress, history. `mix.py` what Auto plays next. `riff.py` Riff Repeater. `master.py` Master Mode. `core.py` joins it up. `web/` the screen, no build step. `mcp_server.py` Claude. `update.py`, `installer/` as in the other 0.05 apps.
+`music.py` notes, pads, chords. `lessons.py` the lesson format, checks, saving and undo. `song.py` a song written as sections, and the steps made from it. `builtin/lessons.json` the built-in lessons. `score.py` lesson to notes, matching hits, the report (no clock: test it with made-up hits). `midi.py` Windows MIDI. `settings.py` settings, progress, history. `mix.py` what Auto plays next. `riff.py` Riff Repeater. `master.py` Master Mode. `core.py` joins it up. `web/` the screen, no build step. `mcp_server.py` Claude. `update.py`, `installer/` as in the other 0.05 apps.
 
 ## Checks
 `ruff check . && mypy practice && python -m pytest -q -n auto` (`CHROME=<path>` if Playwright has no browser of its own). The app needs only the standard library; keep it that way. `installer/try.ps1` installs, opens, updates and uninstalls it on GitHub's Windows machine.
@@ -28,6 +28,7 @@ A practice app for someone who plays bass and is new to drums (Roland TD-17) and
 - `_long_enough`: a pattern whose bars differ has to be held once through, or a fill passes unplayed.
 - Riff Repeater (`riff.py`): each go is its own run with an end, never rolling, and never passes the step. `result.straight_on` makes the screen start the next go with no result screen; never after Stop or an idle run. `Riff.now` holds the climb, and any other run clears it.
 - Master Mode (`master.py`): only on whole runs, never on parts, loops or chord drills. `run.fade` is one level per bar of the pattern, and `seen()` in `stage.js` turns it into how much shows. Only a step already passed has to be fully faded to finish.
+- Songs (`song.py`): `song` is the source and `steps` are made from it on every check, so never edit the steps. Step ids come from the section names, so renaming a section loses its passed marks. Only `section` steps roll; the halves and the whole play to the end. No one else's song goes in this repo or in `builtin/`: they're saved on the player's PC.
 - Steps from before: `progress.back` holds when each passed step is next due. A bad go never takes a pass away.
 - Buttons: `core.control` turns a press into `press`, and the screen does it (`BUTTON` in `app.js`), as only the screen can start the click. A pad or key counts only between goes; gear set to Buttons counts any time.
 - MCP: only `ToolError` text reaches Claude; any other exception is hidden from it.

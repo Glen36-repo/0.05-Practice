@@ -51,7 +51,7 @@ function frame() {
   const ears = listening(run, b);
   if (ears) { put($('#where'), 'Listen'); put($('#say'), run.kind === 'time' || run.kind === 'follow' ? 'Listen first. Then it counts you in.' : 'Listen first. Then it\u2019s your turn.'); } else if (run.ears) during();
   run.ears = ears;
-  if (!ears && (run.kind === 'time' || run.kind === 'follow')) put($('#where'), b < 0 ? 'Count in' : `Bar ${Math.min(run.total / run.beats, Math.floor(b / run.beats) + 1)}${run.rolls ? '' : ` of ${run.total / run.beats}`}`);
+  if (!ears && (run.kind === 'time' || run.kind === 'follow')) put($('#where'), b < 0 ? 'Count in' : `${section(b)}ar ${Math.min(run.total / run.beats, Math.floor(b / run.beats) + 1)}${run.rolls ? '' : ` of ${run.total / run.beats}`}`);
   requestAnimationFrame(frame);
 }
 function playScreen() {
@@ -75,7 +75,7 @@ function playScreen() {
         btn('Stop and go', () => way(true), { 'aria-pressed': String(follows), title: 'Plays in time, stops when you stop, carries on when you hit it.' }),
         btn('Keep time', () => way(false), { 'aria-pressed': String(timed && !follows), title: 'The click never waits.' })),
       timed && pick('Leeway', S.settings.leeway, [['little', 'A little'], ['some', 'Some'], ['lots', 'Lots']], (v) => act('leeway', { how: v }).then(() => again({})).catch(() => {})),
-      run.bars > 1 && !o.chords && !o.riff && pick('Bar', o.bar ?? '', [['', 'All'], ...Array.from({ length: Math.min(run.bars, 32) }, (_, i) => [i + 1, `Loop ${i + 1}`])], (v) => again({ bar: v ? +v : null })),
+      run.bars > 1 && !o.chords && !o.riff && pick('Bar', o.bar ?? '', [['', 'All'], ...Array.from({ length: run.bars }, (_, i) => [i + 1, `Loop ${i + 1}`])], (v) => again({ bar: v ? +v : null })),
       run.bars > 1 && o.riff && ['bar', 'to'].map((k) => pick(k === 'bar' ? 'From bar' : 'to', o[k], Array.from({ length: run.bars }, (_, i) => i + 1).filter((v) => k === 'bar' || (v >= o.bar && v < o.bar + 4)).map((v) => [v, v]), (v) => again(k === 'bar' ? { bar: +v, to: Math.max(+v, Math.min(o.to, +v + 3)) } : { to: +v }))),
       pads && pick('Pads', o.only?.length === 1 ? o.only[0] : '', [['', 'All'], ...pads.map((p) => [p, `${p} only`])], (v) => again({ only: v ? [v] : null })),
       run.instrument === 'keys' && !o.chords && pick('Hands', o.only?.[0] ?? '', [['', 'Both'], ['L', 'Left'], ['R', 'Right']], (v) => again({ only: v ? [v] : null })),
@@ -160,6 +160,11 @@ function resultScreen(r) {
     h('div', { class: 'big' }, big(r.on, `on time (${r.percent}%)`, 'on-t'), big(r.early, 'early', 'early'), big(r.late, 'late', 'late'), big(r.missed, 'missed', 'missed')),
     h('div', { class: 'cols' }, h('div', { class: 'panel', style: 'flex:2 1 520px' }, h('h3', { style: 'margin-bottom:10px' }, 'When each one landed'), r.rows.map((x) => h('div', { class: 'strip' }, h('b', {}, x.name), h('div', { class: 'track', style: `--edge:${50 - r.on_ms / 1.5}%`, role: 'img', 'aria-label': words(x) }, x.dots.map((d) => h('i', { style: `left:${Math.max(1, Math.min(99, 50 + d / 1.5))}%;background:${col(d)}` }))), h('span', { class: cls(x) }, words(x)))), h('p', { class: 'dim row between', style: 'font-size:14px;margin:6px 166px 0 120px' }, h('span', {}, 'Early 75 ms'), h('span', {}, 'On the click'), h('span', {}, 'Late 75 ms')), r.trouble.length > 1 && h('ul', {}, r.trouble.map((t) => h('li', {}, t.text)))),
       r.even && h('div', { class: 'panel', style: 'flex:1 1 320px' }, h('h3', {}, `How even the ${r.even.pad.toLowerCase()} was`), h('p', { class: 'dim' }, 'Taller is harder.'), h('div', { class: 'even', role: 'img', 'aria-label': r.even.text }, r.even.bars.map((b) => h('i', { class: b.weak ? 'weak' : '', style: `height:${b.vel / 1.27}%`, title: b.at }))), h('p', { style: 'margin-top:12px' }, r.even.text))), loops, nxt];
+}
+// which section of the song this is
+function section(b) {
+  const bar = Math.floor(Math.max(0, b) / run.beats) % run.bars + (run.options.bar || 1), at = run.parts.filter(([n]) => n <= bar).pop();
+  return at ? `${at[1]}, b` : 'B';
 }
 // how often each bar goes wrong, and which ones to go round. Press a bar to start there, another to stretch it.
 function riffBars(r) {

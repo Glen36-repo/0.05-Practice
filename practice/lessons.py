@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from . import song as songs
 from .music import HIGH, LOW, PADS, note_number, split_chord
 
 BUILT_IN = Path(__file__).parent / "builtin"
@@ -35,7 +36,20 @@ plus ONE of:
   one for each note. "label" is the chord name, if it is one. "wait": true waits for the right notes instead of keeping time.
 - "chords": ["C", "Am", "F", "G"]: a chord-change drill, right hand, each chord held until it's right. "inversion": 0, 1 or 2.
 Optional on drums and keys steps: "bass": [{"at": 0, "note": "E2", "len": 1}, ...] is played as backing, and "beat" is a backing drum
-pattern written like "drums" (same "per_beat")."""
+pattern written like "drums" (same "per_beat").
+
+A REAL SONG is better written as "song" instead of "steps", with "kind": "song". You write each section once, and the app makes the steps:
+the chords in it, each section one hand at a time and then both, each section into the next, halves, then the whole song.
+ "song": {"bpm": 120 (the real song's speed), "beats": 4, "per_beat": 2,
+          "sections": [{"name": "Verse", "bars": 8, "keys": [...], "bass": [...], "beat": {...}, "tip": "optional"}, ...],
+          "order": ["Verse", "Chorus", "Verse", "Chorus"]}
+ Drums songs have "drums" in each section instead of "keys". "at" starts from 0 in every section. 8 sections, 32 bars in each and 200
+ bars in all, at most. Put the chord's name in "label" on the right-hand chords: the chord drill is made from them. Reading a song back
+ gives both "song" and "steps"; change "song" and send that, as the steps are made again from it.
+ Where the music comes from: ask the player for the sheet music they own (a PDF or photo), a chord chart, or a MIDI or MusicXML file, or
+ use music that's out of copyright. The key, speed, chords and order of sections can be looked up. Don't copy a whole score or tab from
+ a site that sells it or doesn't let programs read it. From chords alone, write your own simple part in the right style, and say in
+ "about" that it's a simple version. Never guess a tune: if you aren't sure of the notes, leave it out and say so. Songs stay on this PC."""
 
 
 class Bad(ValueError):
@@ -110,7 +124,7 @@ def _step(where: str, s: Any, instrument: str) -> dict[str, Any]:
         out |= {"chords": [str(n) for n in names], "inversion": int(_num(where, s, "inversion", 0, 3, 0)), "bars": len(names), "wait": True}
     else:
         out["wait"] = bool(s.get("wait", False))
-        bars = out["bars"] = int(_num(where, s, "bars", 1, 64))
+        bars = out["bars"] = int(_num(where, s, "bars", 1, 200))
         if not isinstance(s["keys"], list) or not s["keys"]:
             raise Bad(f"{where}: keys has to be a list, with something in it")
         events, seen = [], set()
@@ -176,11 +190,17 @@ def check(raw: Any) -> dict[str, Any]:
         raise Bad("instrument has to be drums or keys")
     if kind not in KINDS:
         raise Bad(f"kind has to be one of {', '.join(KINDS)}")
+    made: list[dict[str, Any]] = []
+    extra: dict[str, Any] = {}
     steps = raw.get("steps")
-    if not isinstance(steps, list) or not 1 <= len(steps) <= 20:
+    if raw.get("song") is not None:
+        if kind != "song":
+            raise Bad("a lesson with a song in it has to be kind song")
+        extra["song"], made = songs.check(raw["song"], inst, _step, Bad)
+    elif not isinstance(steps, list) or not 1 <= len(steps) <= 20:
         raise Bad("a lesson needs 1 to 20 steps")
     out = {"id": ident, "title": title, "instrument": inst, "level": int(_num("lesson", raw, "level", 1, 6)), "kind": kind,
-           "about": _text("lesson", raw, "about", 240, need=False), "steps": [_step(f"step {i}", s, inst) for i, s in enumerate(steps, 1)]}
+           "about": _text("lesson", raw, "about", 240, need=False), "steps": made or [_step(f"step {i}", s, inst) for i, s in enumerate(steps or [], 1)]} | extra
     ids = [s["id"] for s in out["steps"]]
     if len(set(ids)) != len(ids):
         raise Bad("two steps have the same title")
